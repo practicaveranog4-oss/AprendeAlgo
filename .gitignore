@@ -1,0 +1,9 @@
+# Configuración local del asistente / editor
+.claude/
+.vscode/
+CLAUDE.md
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store

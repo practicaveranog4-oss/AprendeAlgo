@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AprendeAlgo — Aprende a resolver y visualizar algoritmos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Barra superior -->
+  <header class="topbar">
+    <a href="#/" class="brand">
+      <span class="brand-logo">{ }</span>
+      <span>AprendeAlgo</span>
+    </a>
+    <div class="global-progress" title="Ejercicios resueltos">
+      <span id="progress-text">0 / 0 resueltos</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ===================== VISTA: INICIO ===================== -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <h1>Aprende a pensar de forma recursiva</h1>
+        <p>
+          Cada ejercicio comienza con una <strong>lección breve</strong> y una
+          <strong>visualización paso a paso</strong> del algoritmo. Cuando lo entiendas,
+          escribe tu propia solución y compruébala con las pruebas automáticas.
+        </p>
+      </div>
+      <div class="cards" id="exercise-cards"></div>
+    </section>
+
+    <!-- ===================== VISTA: EJERCICIO ===================== -->
+    <section id="view-exercise" class="view hidden">
+      <a href="#/" class="link-back">← Volver a los ejercicios</a>
+
+      <div class="ex-header">
+        <span class="ex-number" id="ex-number"></span>
+        <div>
+          <h2 id="ex-title"></h2>
+          <p class="ex-subtitle" id="ex-subtitle"></p>
+        </div>
+      </div>
+
+      <nav class="stepper" role="tablist">
+        <button class="step-tab active" data-tab="learn" role="tab">
+          <span class="step-num">1</span> Aprende el algoritmo
+        </button>
+        <span class="step-line"></span>
+        <button class="step-tab" data-tab="practice" role="tab" id="tab-btn-practice">
+          <span class="step-num">2</span> Resuelve el ejercicio <span class="lock" id="practice-lock">🔒</span>
+        </button>
+      </nav>
+
+      <!-- ---------- PESTAÑA 1: APRENDE ---------- -->
+      <div id="tab-learn" class="tab-panel">
+        <div id="lesson-content"></div>
+
+        <section class="card visualizer">
+          <div class="viz-head">
+            <h3>👀 Míralo funcionar paso a paso</h3>
+            <div class="viz-input" id="viz-input"></div>
+          </div>
+          <div class="viz-error hidden" id="viz-error"></div>
+
+          <div class="viz-msg" id="viz-msg">Pulsa <strong>Visualizar</strong> para comenzar.</div>
+
+          <div class="viz-stage" id="viz-stage"></div>
+
+          <div class="viz-controls">
+            <button class="icon-btn" id="viz-first" title="Ir al inicio">⏮</button>
+            <button class="icon-btn" id="viz-prev" title="Paso anterior">◀</button>
+            <button class="icon-btn play" id="viz-play" title="Reproducir / pausar">▶</button>
+            <button class="icon-btn" id="viz-next" title="Paso siguiente">▶▏</button>
+            <button class="icon-btn" id="viz-last" title="Ir al final">⏭</button>
+            <input type="range" id="viz-scrub" min="0" max="0" value="0" class="scrub" aria-label="Paso">
+            <span class="viz-counter" id="viz-counter">0 / 0</span>
+            <label class="speed">Velocidad
+              <input type="range" id="viz-speed" min="1" max="5" value="3">
+            </label>
+          </div>
+        </section>
+
+        <div class="lesson-footer">
+          <button class="btn primary big" id="btn-understood">Entendido, ¡ir al ejercicio! →</button>
+        </div>
+      </div>
+
+      <!-- ---------- PESTAÑA 2: PRACTICA ---------- -->
+      <div id="tab-practice" class="tab-panel hidden">
+        <div class="practice-grid">
+          <!-- Enunciado -->
+          <aside class="card statement" id="statement"></aside>
+
+          <!-- Editor y resultados -->
+          <div class="workspace">
+            <div class="card editor-card">
+              <div class="editor-toolbar">
+                <span class="file-name">solucion.js</span>
+                <div class="toolbar-actions">
+                  <button class="btn ghost small" id="btn-hint">💡 Pista</button>
+                  <button class="btn ghost small" id="btn-solution">👁 Ver solución</button>
+                  <button class="btn ghost small" id="btn-reset">↺ Reiniciar</button>
+                </div>
+              </div>
+              <div class="editor">
+                <div class="gutter" id="gutter" aria-hidden="true"></div>
+                <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+              </div>
+              <div class="editor-footer">
+                <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar</span>
+                <button class="btn primary" id="btn-run">▶ Ejecutar pruebas</button>
+              </div>
+            </div>
+
+            <div id="hints" class="hints"></div>
+            <div id="solution-box" class="card solution-box hidden"></div>
+
+            <div class="card results-card">
+              <h3>Resultados</h3>
+              <div id="results" class="results">
+                <p class="muted">Ejecuta las pruebas para ver si tu solución es correcta.</p>
+              </div>
+              <div id="console-box" class="console hidden">
+                <div class="console-title">Consola (console.log)</div>
+                <pre id="console-out"></pre>
+              </div>
+            </div>
+
+            <div class="card custom-card">
+              <h3>🧪 Prueba con tu propia entrada</h3>
+              <div class="custom-row">
+                <input type="text" id="custom-input" class="text-input mono">
+                <button class="btn secondary" id="btn-custom">Ejecutar</button>
+              </div>
+              <div id="custom-out" class="custom-out"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
