@@ -4,7 +4,7 @@
    1. Utilidades
    2. Progreso guardado (localStorage)
    3. Ejecutor del código del usuario (Web Worker con tiempo límite)
-   4. Visualizaciones (aplanador y árbol de paréntesis)
+   4. Visualizaciones 
    5. Definición de los ejercicios
    6. Interfaz: inicio, lección, reproductor, práctica
    7. Enrutador
@@ -171,8 +171,22 @@ function looksRecursive(code, mainName) {
 }
 
 /* ===================== 4. VISUALIZACIONES ===================== */
+/*
+   Toda solución recursiva sigue la misma plantilla:
 
-/* ---------- 4.1 Aplanador de arreglos ---------- */
+        Entrada ──► DIVIDE / TRANSFORMA ──► subproblemas
+                                         │
+                      RESUELVE (llamada recursiva 🎁)
+                                         │
+                    COMBINA ──► Salida ◄── partes que van directo
+
+   El visualizador arma el árbol de llamadas con esa plantilla:
+   - 🎁 Confiar: solo se abre la llamada principal; cada llamada recursiva
+     es una flecha RESUELVE que entrega su resultado. Clic en ella = abrirla.
+   - 🌀 Rastrear: se abren todas las llamadas en el orden en que se ejecutan.
+*/
+
+/* ---------- 4.1 Validación de entradas del aplanador ---------- */
 
 function validateNested(v, depth = 0) {
   if (!Array.isArray(v)) return "La entrada debe ser un arreglo, por ejemplo [1, [2, 3]].";
@@ -207,265 +221,574 @@ function parseNestedInput(text) {
   return err ? { error: err } : { value };
 }
 
-const FlattenViz = {
-  buildSteps(input) {
-    const steps = [];
-    const stack = [];
-    const done = [];
-    const snap = (extra) => steps.push({
-      stack: stack.map((f) => ({ ...f, res: [...f.res] })),
-      done: [...done],
-      ...extra,
-    });
+/* ---------- 4.2 Diagrama de la plantilla (para la lección) ---------- */
 
-    function rec(arr, path) {
-      const frame = { path, label: show(arr, 40), res: [] };
-      stack.push(frame);
-      snap({
-        frame: path,
-        cur: path,
-        msg: stack.length === 1
-          ? `Llamamos a <code>aplanar(${esc(show(arr, 60))})</code> con el arreglo completo. Creamos un <code>resultado</code> vacío.`
-          : `Nueva <strong>llamada recursiva</strong>: <code>aplanar(${esc(show(arr, 60))})</code>. La pila crece (profundidad ${stack.length}) y esta llamada tiene su propio <code>resultado</code>.`,
-      });
-      if (arr.length === 0) {
-        snap({ frame: path, cur: path, msg: "Este arreglo está <strong>vacío</strong>: no hay nada que recorrer, así que devolverá <code>[]</code>." });
-      }
-      arr.forEach((el, i) => {
-        const p = `${path}.${i}`;
-        if (Array.isArray(el)) {
-          snap({ frame: path, cur: p, msg: `El elemento en la posición ${i} es un <strong>arreglo</strong> → no sabemos qué hay dentro, así que llamamos a <code>aplanar</code> otra vez (caso recursivo).` });
-          const childRes = rec(el, p);
-          frame.res.push(...childRes);
-          snap({ frame: path, cur: p, msg: `La llamada devolvió <code>${esc(show(childRes, 60))}</code>. Agregamos esos números al <code>resultado</code> de este nivel y seguimos con el siguiente elemento.` });
-        } else {
-          frame.res.push(el);
-          done.push(p);
-          snap({ frame: path, cur: p, msg: `<strong>${el}</strong> es un número → lo agregamos directamente al <code>resultado</code> (caso base).` });
-        }
-      });
-      const isRoot = stack.length === 1;
-      snap({
-        frame: path,
-        cur: path,
-        returning: true,
-        final: isRoot ? [...frame.res] : null,
-        msg: isRoot
-          ? `Terminamos de recorrer el arreglo principal. Resultado final: <code>${esc(show(frame.res))}</code> ✅`
-          : `Esta llamada terminó: devuelve <code>${esc(show(frame.res, 60))}</code> y se quita de la pila.`,
-      });
-      stack.pop();
-      return frame.res;
+function cloudSVG(cx, cy, w, h, fill) {
+  const r = h * 0.42;
+  return `<g fill="${fill}">
+    <rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}"/>
+    <circle cx="${cx - w * 0.2}" cy="${cy - h * 0.3}" r="${r}"/>
+    <circle cx="${cx + w * 0.03}" cy="${cy - h * 0.42}" r="${r * 1.15}"/>
+    <circle cx="${cx + w * 0.24}" cy="${cy - h * 0.26}" r="${r * 0.9}"/>
+  </g>`;
+}
+
+/** Dibuja la plantilla Entrada → DIVIDE → RESUELVE → COMBINA → Salida con un ejemplo. */
+function templateSVG({ entrada, parts, salida }) {
+  const W = 720, H = 390, cx = W / 2;
+  const tw = (s) => s.length * 8.2;
+  const colW = (W - 60) / parts.length;
+  const xs = parts.map((_, i) => 30 + colW * (i + 0.5));
+  const ew = Math.max(160, tw(entrada) + 70);
+  const sw = Math.max(180, tw(salida) + 50);
+  const busY = 110, partY = 162, outTop = 322;
+
+  let s = `<svg class="tp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plantilla: Entrada, Divide, Resuelve, Combina, Salida">
+    <defs>
+      <pattern id="tp-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#e4dfd2" stroke-width="1"/></pattern>
+      <marker id="tp-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+      <marker id="tp-ahc" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8643a"/></marker>
+    </defs>
+    <rect width="${W}" height="${H}" rx="12" fill="#f8f5ee"/>
+    <rect width="${W}" height="${H}" rx="12" fill="url(#tp-grid)"/>`;
+
+  // Entrada
+  s += cloudSVG(cx, 58, ew, 44, "#8a9f9f");
+  s += `<text x="${cx}" y="63" class="tp-txt">${esc(entrada)}</text>`;
+  s += `<text x="${cx - ew / 2 - 12}" y="63" class="tp-cap" text-anchor="end">Entrada</text>`;
+
+  // DIVIDE / TRANSFORMA
+  xs.forEach((x) => { s += `<path d="M${cx},80 V${busY} H${x} V${partY - 28}" class="tp-div" marker-end="url(#tp-ah)"/>`; });
+  s += `<text x="${cx + 12}" y="${busY - 8}" class="tp-lbl">DIVIDE / TRANSFORMA</text>`;
+
+  // Partes: subproblemas (RESUELVE) o partes que van directo a la salida
+  let firstSub = true;
+  parts.forEach((p, i) => {
+    const x = xs[i];
+    const tx = cx - sw / 2 + (sw * (i + 1)) / (parts.length + 1);
+    if (p.type === "sub") {
+      const w = Math.max(90, tw(p.in) + 40);
+      s += cloudSVG(x, partY, w, 34, "#9db0b0");
+      s += `<text x="${x}" y="${partY + 5}" class="tp-txt sm">${esc(p.in)}</text>`;
+      s += `<rect x="${x - 6}" y="${partY + 20}" width="12" height="26" fill="#2f3b3b"/>`;
+      s += `<path d="M${x - 14},${partY + 44} H${x + 14} L${x},${partY + 60} Z" fill="#2f3b3b"/>`;
+      if (firstSub) { s += `<text x="${x + 20}" y="${partY + 46}" class="tp-lbl">RESUELVE</text>`; firstSub = false; }
+      const bw = Math.max(70, tw(p.out) + 24);
+      s += `<rect x="${x - bw / 2}" y="${partY + 66}" width="${bw}" height="30" rx="4" fill="#5d6b6b"/>`;
+      s += `<text x="${x}" y="${partY + 86}" class="tp-txt sm">${esc(p.out)}</text>`;
+      s += `<path d="M${x},${partY + 102} L${tx},${outTop - 10}" class="tp-comb" marker-end="url(#tp-ahc)"/>`;
+    } else {
+      const w = Math.max(40, tw(p.label) + 20);
+      s += `<rect x="${x - w / 2}" y="${partY - 16}" width="${w}" height="30" rx="8" fill="#fff" stroke="#e8643a" stroke-width="2"/>`;
+      s += `<text x="${x}" y="${partY + 4}" class="tp-txt dark">${esc(p.label)}</text>`;
+      s += `<text x="${x + w / 2 + 6}" y="${partY + 4}" class="tp-cap">directo</text>`;
+      s += `<path d="M${x},${partY + 20} L${tx},${outTop - 10}" class="tp-comb" marker-end="url(#tp-ahc)"/>`;
+    }
+  });
+
+  // Salida
+  s += `<rect x="${cx - sw / 2}" y="${outTop}" width="${sw}" height="40" rx="6" fill="#2c5c5c"/>`;
+  s += `<text x="${cx}" y="${outTop + 26}" class="tp-txt">${esc(salida)}</text>`;
+  s += `<text x="${cx - sw / 2 - 12}" y="${outTop + 26}" class="tp-cap" text-anchor="end">Salida</text>`;
+  s += `<text x="${cx + sw / 2 + 12}" y="${outTop + 26}" class="tp-lbl">COMBINA</text>`;
+  return s + "</svg>";
+}
+
+/** Tarjeta de la lección con la plantilla y un ejemplo del problema. */
+function templateCard(example, caption) {
+  return `
+    <article class="card lesson-card">
+      <h3>🧩 La plantilla de toda solución recursiva</h3>
+      <div class="tp-grid">
+        <div>
+          <p>No hace falta imaginar todas las llamadas a la vez. Basta con seguir siempre la misma plantilla:</p>
+          <ol class="tp-steps">
+            <li><span class="pill in">Entrada</span> el problema que recibe la función.</li>
+            <li><span class="pill divide">DIVIDE / TRANSFORMA</span> conviértelo en <strong>subproblemas más pequeños del mismo tipo</strong>. Lo que ya está resuelto va <strong>directo</strong> a la salida.</li>
+            <li><span class="pill resuelve">RESUELVE 🎁</span> resuelve cada subproblema con una <strong>llamada recursiva</strong>. <em>Confía en la recursión</em>: asume que devuelve la respuesta correcta, sin rastrear lo que pasa adentro.</li>
+            <li><span class="pill combina">COMBINA</span> junta los resultados para formar la <strong>Salida</strong>.</li>
+          </ol>
+          <p><span class="pill base">Caso base</span> si la entrada es tan pequeña que la respuesta es inmediata, se devuelve sin dividir. Así las llamadas terminan.</p>
+          <p class="muted">Cada llamada recursiva repite este mismo esquema por dentro: así se forma el <strong>árbol de llamadas</strong>, que puedes ver abajo con el modo 🌀 Rastrear.</p>
+        </div>
+        <figure class="tp-figure">${templateSVG(example)}<figcaption>${caption}</figcaption></figure>
+      </div>
+    </article>`;
+}
+
+/** Tabla "la plantilla aplicada a este problema". */
+function stageTable(rows) {
+  return `<table class="stage-table">${rows.map(([cls, name, html]) =>
+    `<tr><td><span class="pill ${cls}">${name}</span></td><td>${html}</td></tr>`).join("")}</table>`;
+}
+
+/* ---------- 4.3 Motor del visualizador: DIVIDE · RESUELVE · COMBINA ---------- */
+
+const DC = {
+  spec: null, input: null, root: null, nodes: [], steps: [], i: 0, timer: null,
+  mode: "trust", stage: null, msg: "", flash: new Set(), glow: new Set(), focus: null,
+  manual: [], // aperturas / cierres hechos por el usuario (se reaplican al retroceder)
+};
+
+/** Crea un nodo (una llamada) del árbol. */
+function dcNode(fields) {
+  const node = { id: DC.nodes.length, parts: [], ...fields };
+  DC.nodes.push(node);
+  return node;
+}
+
+function dcFinish(node, parent = null) {
+  node.parent = parent;
+  node.parts.forEach((p, k) => { p.k = k; });
+  node.comb = node.parts.filter((p) => p.kind !== "pruned"); // partes que llegan a la salida
+  node.subs = node.parts.filter((p) => p.kind === "sub").map((p) => p.node);
+  node.subs.forEach((s) => dcFinish(s, node));
+  node.count = 1 + node.subs.reduce((t, s) => t + s.count, 0);
+}
+
+const partOut = (p) => (p.kind === "direct" ? [p.value] : p.node.out);
+const partKey = (node, p) => (p.kind === "sub" ? `in-${p.node.id}` : `part-${node.id}-${p.k}`);
+const srcKey = (node, p) => (p.kind === "sub" ? `out-${p.node.id}` : `part-${node.id}-${p.k}`);
+
+function isShown(node) {
+  for (let p = node.parent; p; p = p.parent) if (!p.open) return false;
+  return true;
+}
+
+/* --- Pasos --- */
+
+function dcStep(stage, msg, f, extra = {}) {
+  DC.steps.push({ stage, msg, f, flash: [], glow: [], focus: null, ...extra });
+}
+
+function dcEnterStep(node, isRoot, opens) {
+  dcStep(isRoot ? null : "resuelve", DC.spec.msgEnter(node, isRoot),
+    () => { node.vis = true; if (opens) node.open = true; },
+    { flash: [`in-${node.id}`], focus: `in-${node.id}` });
+}
+
+function dcBaseStep(node) {
+  dcStep("base", DC.spec.msgBase(node), () => { node.solved = true; },
+    { flash: [`out-${node.id}`], focus: `out-${node.id}` });
+}
+
+function dcDivideStep(node) {
+  dcStep("divide", DC.spec.msgDivide(node),
+    () => { node.div = true; node.subs.forEach((s) => { s.vis = true; }); },
+    { flash: node.parts.map((p) => partKey(node, p)) });
+}
+
+function dcCombineStep(node, k, acc) {
+  const p = node.comb[k];
+  const last = k === node.comb.length - 1;
+  dcStep(p.kind === "direct" ? "directo" : "combina",
+    DC.spec.msgCombine(node, p, acc, last, node === DC.root),
+    () => { node.mk = k + 1; if (last) node.solved = true; },
+    { glow: [srcKey(node, p)], flash: [`out-${node.id}`], focus: `out-${node.id}` });
+}
+
+/** 🎁 Confiar: la llamada principal divide, confía en sus llamadas recursivas y combina. */
+function dcTrustSteps(root) {
+  dcEnterStep(root, true, false);
+  if (root.base) { dcBaseStep(root); return; }
+  dcDivideStep(root);
+  if (root.subs.length) {
+    dcStep("resuelve", DC.spec.msgTrust(root), () => root.subs.forEach(dcComplete),
+      { flash: root.subs.map((s) => `out-${s.id}`) });
+  }
+  let acc = [];
+  root.comb.forEach((p, k) => { acc = acc.concat(partOut(p)); dcCombineStep(root, k, acc); });
+}
+
+/** 🌀 Rastrear: se entra en cada llamada en el orden real de ejecución. */
+function dcTraceSteps(node, isRoot) {
+  dcEnterStep(node, isRoot, true);
+  if (node.base) { dcBaseStep(node); return; }
+  dcDivideStep(node);
+  let acc = [];
+  node.comb.forEach((p, k) => {
+    if (p.kind === "sub") dcTraceSteps(p.node, false);
+    acc = acc.concat(partOut(p));
+    dcCombineStep(node, k, acc);
+  });
+}
+
+/** Deja una llamada (y todo lo que hay dentro) en su estado final. */
+function dcComplete(node) {
+  node.vis = true;
+  node.solved = true;
+  node.mk = node.comb.length;
+  if (!node.base) { node.div = true; node.subs.forEach(dcComplete); }
+}
+
+/** Abrir una llamada: dentro está la misma plantilla. */
+function dcExpand(node) {
+  if (node.base || node.open || !node.vis) return false;
+  node.open = true;
+  if (!node.solved && !node.div) { node.div = true; node.subs.forEach((s) => { s.vis = true; }); }
+  return true;
+}
+
+/** Cerrar una llamada: vuelve a ser una flecha RESUELVE en la que confiamos. */
+function dcCollapse(node) {
+  if (node === DC.root || node.base || !node.open) return false;
+  node.open = false;
+  return true;
+}
+
+/* --- Reproductor --- */
+
+const DC_SPEEDS = { trust: [1700, 1200, 850, 550, 300], trace: [1000, 650, 420, 240, 110] };
+
+function dcLoad(spec, input) {
+  dcPause();
+  DC.spec = spec;
+  DC.input = input;
+  DC.nodes = [];
+  DC.root = spec.build(input);
+  dcFinish(DC.root);
+  DC.steps = [];
+  DC.manual = [];
+  if (DC.mode === "trust") dcTrustSteps(DC.root); else dcTraceSteps(DC.root, true);
+  $("#viz-scrub").max = DC.steps.length;
+  dcGo(1);
+}
+
+function dcResetState() {
+  DC.nodes.forEach((n) => {
+    n.vis = false; n.div = false; n.solved = false; n.mk = 0; n.open = n === DC.root;
+  });
+}
+
+function dcShowStep(st) {
+  DC.stage = st.stage;
+  DC.msg = st.msg;
+  DC.flash = new Set(st.flash);
+  DC.glow = new Set(st.glow);
+  DC.focus = st.focus;
+  dcRender();
+}
+
+/** Ir a un paso: se reconstruye el estado desde el inicio (permite retroceder). */
+function dcGo(target) {
+  if (!DC.steps.length) return;
+  target = Math.max(1, Math.min(target, DC.steps.length));
+  dcResetState();
+  for (let j = 0; j < target; j++) DC.steps[j].f();
+  DC.manual.forEach(({ id, op }) => (op === "open" ? dcExpand(DC.nodes[id]) : dcCollapse(DC.nodes[id])));
+  DC.i = target;
+  dcShowStep(DC.steps[target - 1]);
+}
+
+function dcNext() {
+  if (DC.i >= DC.steps.length) return false;
+  const st = DC.steps[DC.i++];
+  st.f();
+  dcShowStep(st);
+  return true;
+}
+
+function dcPlay() {
+  if (!DC.steps.length) return;
+  if (DC.i >= DC.steps.length) dcGo(1);
+  $("#viz-play").textContent = "⏸";
+  const tick = () => {
+    if (!dcNext() || DC.i >= DC.steps.length) { dcPause(); return; }
+    DC.timer = setTimeout(tick, DC_SPEEDS[DC.mode][+$("#viz-speed").value - 1]);
+  };
+  DC.timer = setTimeout(tick, DC_SPEEDS[DC.mode][+$("#viz-speed").value - 1]);
+}
+
+function dcPause() {
+  clearTimeout(DC.timer);
+  DC.timer = null;
+  const b = $("#viz-play");
+  if (b) b.textContent = "▶";
+}
+
+/* --- Dibujo --- */
+
+function fx(key) {
+  return `${DC.flash.has(key) ? "flash" : ""} ${DC.glow.has(key) ? "glow" : ""}`;
+}
+
+function dcOutInner(node) {
+  const sp = DC.spec;
+  if (node.out.length === 0) return `<span class="dc-empty">[ ]</span>`;
+  let known = [];
+  if (node.solved) known = node.out;
+  else if (node.mk > 0) node.comb.slice(0, node.mk).forEach((p) => { known = known.concat(partOut(p)); });
+  return known.map((v) => sp.itemHTML(v)).join("")
+    + `<span class="dc-item slot">?</span>`.repeat(node.out.length - known.length);
+}
+
+function dcPartHTML(node, p) {
+  if (p.kind === "sub") return dcNodeHTML(p.node);
+  const key = `part-${node.id}-${p.k}`;
+  if (p.kind === "direct") {
+    return `<div class="dc-node dc-directcol">
+      <div class="dc-direct ${fx(key)}" data-key="${key}">${DC.spec.itemHTML(p.value)}</div>
+      <span class="dc-directlbl">directo</span></div>`;
+  }
+  return `<div class="dc-node"><div class="dc-pruned ${fx(key)}" data-key="${key}" title="${esc(p.why)}">✕ ${esc(p.label)}</div></div>`;
+}
+
+function dcNodeHTML(node) {
+  const sp = DC.spec;
+  const isRoot = node === DC.root;
+  const opened = node.open && !isRoot && !node.base;
+  let h = `<div class="dc-node ${opened ? "opened" : ""} ${isRoot ? "root" : ""}" data-id="${node.id}">`;
+
+  // Entrada
+  h += `<div class="dc-inwrap">`;
+  h += `<div class="dc-cloud ${fx(`in-${node.id}`)} ${node.vis ? "" : "hid"}" data-key="in-${node.id}" title="${esc(sp.call(node))}">${sp.inputHTML(node)}</div>`;
+  if (opened && node.vis) h += `<button class="dc-fold" data-close="${node.id}" title="Cerrar: volver a confiar">−</button>`;
+  h += `</div>`;
+
+  let showOut;
+  if (node.base) {
+    h += `<div class="dc-basearrow ${node.vis ? "" : "hid"}">caso base ↓</div>`;
+    showOut = node.vis;
+  } else if (node.open) {
+    // DIVIDE: subproblemas y partes directas
+    h += `<div class="dc-kids ${node.div ? "" : "hid"}">${node.parts.map((p) => dcPartHTML(node, p)).join("")}</div>`;
+    showOut = node.div;
+  } else {
+    // RESUELVE: llamada cerrada en la que confiamos
+    h += `<div class="dc-trust ${node.solved ? "" : "wait"} ${node.vis ? "" : "hid"}" data-open="${node.id}" data-key="trust-${node.id}" title="RESUELVE: clic para abrir esta llamada">
+      <div class="shaft"></div><div class="head"></div><span class="gift">🎁</span>
+      ${node.count > 1 ? `<span class="cnt">🌀${node.count}</span>` : ""}</div>`;
+    showOut = node.vis;
+  }
+
+  // Salida
+  h += `<div class="dc-out ${isRoot ? "root" : ""} ${node.solved ? "done" : ""} ${fx(`out-${node.id}`)} ${showOut ? "" : "hid"}" data-key="out-${node.id}">${dcOutInner(node)}</div>`;
+  return h + "</div>";
+}
+
+function dcRender() {
+  const canvas = $("#viz-canvas");
+  if (!canvas || !DC.root) return;
+  canvas.innerHTML = `<svg class="dc-links" id="dc-links"><defs>
+      <marker id="dc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+      <marker id="dc-ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d64545"/></marker>
+      <marker id="dc-ahc" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8643a"/></marker>
+    </defs></svg>` + dcNodeHTML(DC.root);
+  dcDrawLinks();
+  dcUpdateSide();
+  dcScrollToFocus();
+}
+
+function dcDrawLinks() {
+  const canvas = $("#viz-canvas");
+  const base = canvas.getBoundingClientRect();
+  const box = (key) => {
+    const el = canvas.querySelector(`[data-key="${key}"]`);
+    if (!el || el.classList.contains("hid")) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left - base.left + r.width / 2, top: r.top - base.top, bot: r.bottom - base.top, l: r.left - base.left, w: r.width, h: r.height };
+  };
+  let paths = "";
+  for (const n of DC.nodes) {
+    if (n.base || !n.open || !n.div || !n.vis || !isShown(n)) continue;
+    const src = box(`in-${n.id}`);
+    if (!src) continue;
+
+    // DIVIDE / TRANSFORMA: líneas en ángulo recto hacia cada parte
+    const yMid = src.bot + 15;
+    n.parts.forEach((p) => {
+      const t = box(partKey(n, p));
+      if (!t) return;
+      const pruned = p.kind === "pruned";
+      paths += `<path d="M${src.x},${src.bot} V${yMid} H${t.x} V${t.top - 4}" class="ln-div ${pruned ? "pruned" : ""}" marker-end="url(#${pruned ? "dc-ahp" : "dc-ah"})"/>`;
+    });
+    if (n === DC.root) {
+      paths += `<text x="${src.x + 10}" y="${yMid - 4}" class="lbl">${DC.spec.divideLabel}</text>`;
+      const firstTrust = n.subs.map((s) => box(`trust-${s.id}`)).find(Boolean);
+      if (firstTrust) paths += `<text x="${firstTrust.l + firstTrust.w + 6}" y="${firstTrust.top + firstTrust.h / 2 + 18}" class="lbl">RESUELVE</text>`;
     }
 
-    rec(input, "r");
-    return steps;
-  },
-
-  renderNested(v, path, depth) {
-    if (!Array.isArray(v)) return `<span class="num" data-path="${path}">${v}</span>`;
-    const items = v.map((el, i) => this.renderNested(el, `${path}.${i}`, depth + 1)).join('<span class="comma">,</span>');
-    return `<span class="arr d${depth % 5}" data-path="${path}"><span class="br">[</span>${items}<span class="br">]</span></span>`;
-  },
-
-  setup(stage, input) {
-    stage.innerHTML = `
-      <div class="flat-grid">
-        <div class="viz-panel">
-          <h4>Arreglo de entrada</h4>
-          <div class="arr-view">${this.renderNested(input, "r", 0)}</div>
-        </div>
-        <div class="viz-panel">
-          <h4>Pila de llamadas (la de arriba se está ejecutando)</h4>
-          <div class="stack" id="flat-stack"></div>
-          <div id="flat-final"></div>
-        </div>
-      </div>`;
-  },
-
-  render(step, stage) {
-    const inStack = new Set(step.stack.map((f) => f.path));
-    const done = new Set(step.done);
-    $$("[data-path]", stage).forEach((el) => {
-      const p = el.dataset.path;
-      el.classList.toggle("in-stack", inStack.has(p));
-      el.classList.toggle("frame-active", p === step.frame && el.classList.contains("arr"));
-      el.classList.toggle("current", p === step.cur && p !== step.frame);
-      el.classList.toggle("done", done.has(p));
+    // COMBINA: flechas gruesas hacia la salida
+    const out = box(`out-${n.id}`);
+    const done = n.solved ? n.comb.length : n.mk;
+    if (!out || done === 0) continue;
+    n.comb.slice(0, done).forEach((p, i) => {
+      const s = box(srcKey(n, p));
+      if (!s) return;
+      const tx = out.l + (out.w * (i + 1)) / (n.comb.length + 1);
+      const y0 = s.bot + 4, yEnd = out.top - 6, yBend = yEnd - 22;
+      const d = yBend - y0 > 16 ? `M${s.x},${y0} V${yBend} L${tx},${yEnd}` : `M${s.x},${y0} L${tx},${yEnd}`;
+      paths += `<path d="${d}" class="ln-comb ${DC.glow.has(srcKey(n, p)) ? "hot" : ""}" marker-end="url(#dc-ahc)"/>`;
     });
+    if (n === DC.root) paths += `<text x="${out.l + out.w + 18}" y="${out.top + out.h / 2 + 4}" class="lbl">COMBINA</text>`;
+  }
+  $("#dc-links").insertAdjacentHTML("beforeend", paths);
+}
 
-    const frames = [...step.stack].reverse();
-    $("#flat-stack", stage).innerHTML = frames.length
-      ? frames.map((f, i) => `
-        <div class="frame ${i === 0 ? (step.returning ? "returning" : "top") : ""}">
-          <span class="frame-depth">nivel ${frames.length - i}</span>
-          <div class="frame-call">aplanar(${esc(f.label)})</div>
-          <div class="frame-res">resultado = <b>${esc(show(f.res, 50))}</b></div>
-        </div>`).join("")
-      : `<div class="stack-empty">La pila está vacía.</div>`;
+function hlPseudo(t) {
+  const e = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const i = e.indexOf("#");
+  const code = i >= 0 ? e.slice(0, i) : e;
+  const com = i >= 0 ? `<span class="com">${e.slice(i)}</span>` : "";
+  return code
+    .replace(/"[^"]*"/g, (m) => `<span class="str">${m}</span>`)
+    .replace(/\b(si no|si|para cada|en|devolver)\b/g, '<span class="kw">$1</span>')
+    .replace(/\b(aplanar|completar)\b(?=\()/g, '<span class="fn">$1</span>') + com;
+}
 
-    $("#flat-final", stage).innerHTML = step.final
-      ? `<div class="final-result">✅ Devuelve: ${esc(show(step.final))}</div>`
-      : "";
+function dcUpdateSide() {
+  const group = DC.stage === "directo" ? "combina" : DC.stage;
+  ["divide", "resuelve", "combina", "base"].forEach((s) => $(`#st-${s}`).classList.toggle("on", group === s));
+  $("#viz-code").innerHTML = DC.spec.code.map((l) => {
+    const on = DC.stage && l.s === DC.stage ? `on-${group}` : "";
+    return `<span class="ln ${on}">${hlPseudo(l.t)}</span>`;
+  }).join("");
+  $("#viz-msg").innerHTML = DC.msg;
+
+  const shown = DC.nodes.filter((n) => n.vis && isShown(n) && (n.open || n.base)).length;
+  $("#viz-calls").textContent = `${shown}/${DC.root.count}`;
+  $("#viz-counter").textContent = `${DC.i} / ${DC.steps.length}`;
+  $("#viz-scrub").value = DC.i;
+  const atStart = DC.i <= 1, atEnd = DC.i >= DC.steps.length;
+  $("#viz-first").disabled = $("#viz-prev").disabled = atStart;
+  $("#viz-next").disabled = $("#viz-last").disabled = atEnd;
+}
+
+/** Mantiene a la vista lo que acaba de cambiar. */
+function dcScrollToFocus() {
+  if (!DC.focus) return;
+  const wrap = $("#viz-wrap");
+  const el = $(`[data-key="${DC.focus}"]`, $("#viz-canvas"));
+  if (!el || !wrap) return;
+  const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  if (r.left < w.left || r.right > w.right || r.top < w.top || r.bottom > w.bottom) {
+    wrap.scrollTo({
+      left: wrap.scrollLeft + r.left - w.left - w.width / 2 + r.width / 2,
+      top: wrap.scrollTop + r.top - w.top - w.height / 2 + r.height / 2,
+      behavior: "smooth",
+    });
+  }
+}
+
+/* ---------- 4.4 El aplanador con la plantilla ---------- */
+
+const FlattenSpec = {
+  divideLabel: "DIVIDE",
+  code: [
+    { t: "aplanar(A):" },
+    { t: "  si A está vacío: devolver []", s: "base" },
+    { t: "  salida ← []" },
+    { t: "  para cada x en A:      # DIVIDE", s: "divide" },
+    { t: "    si x es número:" },
+    { t: "      agregar x a salida # directo", s: "directo" },
+    { t: "    si no:" },
+    { t: "      R ← aplanar(x)     # 🎁", s: "resuelve" },
+    { t: "      agregar R a salida # COMBINA", s: "combina" },
+    { t: "  devolver salida" },
+  ],
+  build(input) {
+    const make = (arr) => {
+      const node = dcNode({ arr, base: arr.length === 0 });
+      if (node.base) { node.out = []; return node; }
+      node.parts = arr.map((el) => (Array.isArray(el) ? { kind: "sub", node: make(el) } : { kind: "direct", value: el }));
+      node.out = [];
+      node.parts.forEach((p) => { node.out = node.out.concat(partOut(p)); });
+      return node;
+    };
+    return make(input);
+  },
+  call: (n) => `aplanar(${show(n.arr)})`,
+  inputHTML: (n) => `<span class="dc-in-txt">${esc(show(n.arr, 60))}</span>`,
+  itemHTML: (v) => `<span class="dc-item">${v}</span>`,
+
+  msgEnter(n, isRoot) {
+    return isRoot
+      ? `Llamamos a <code>aplanar(${esc(show(n.arr, 60))})</code>. Esta es la <b>Entrada</b>.`
+      : `<b>RESUELVE</b> 🎁: entramos en la llamada recursiva <code>aplanar(${esc(show(n.arr, 60))})</code>. Por dentro sigue la misma plantilla.`;
+  },
+  msgBase: () => `<b>Caso base</b>: el arreglo está vacío. No hay nada que dividir: devuelve <code>[]</code>.`,
+  msgDivide(n) {
+    const nums = n.parts.filter((p) => p.kind === "direct").map((p) => p.value);
+    const subs = n.subs.map((s) => `<code>${esc(show(s.arr, 30))}</code>`);
+    let m = `<b>DIVIDE</b>: separamos los ${n.arr.length} elementos. `;
+    if (nums.length) m += `${nums.length === 1 ? "El número" : "Los números"} <b>${nums.join(", ")}</b> ya ${nums.length === 1 ? "está resuelto y va" : "están resueltos y van"} <b>directo</b> a la salida. `;
+    m += subs.length
+      ? `${subs.length === 1 ? "El sub-arreglo" : "Los sub-arreglos"} ${subs.join(", ")} ${subs.length === 1 ? "es un subproblema" : "son subproblemas"} más ${subs.length === 1 ? "pequeño" : "pequeños"}.`
+      : "No hay sub-arreglos: no hace falta ninguna llamada recursiva.";
+    return m;
+  },
+  msgTrust(n) {
+    const list = n.subs.map((s) => `<code>aplanar(${esc(show(s.arr, 30))})</code> → <code>${esc(show(s.out, 40))}</code>`).join(", ");
+    return `<b>RESUELVE</b> 🎁: confiamos en la recursión, sin mirar adentro: ${list}. Haz clic en una flecha 🎁 para abrir esa llamada.`;
+  },
+  msgCombine(n, p, acc, last, isRoot) {
+    let m = p.kind === "direct"
+      ? `<b>COMBINA</b>: el número <b>${p.value}</b> va directo a la salida → <code>${esc(show(acc))}</code>.`
+      : `<b>COMBINA</b>: agregamos <code>${esc(show(p.node.out, 50))}</code>, lo que devolvió <code>aplanar(${esc(show(p.node.arr, 30))})</code> → <code>${esc(show(acc))}</code>.`;
+    if (last) m += isRoot ? " ✅ Esa es la <b>Salida</b> final." : " Esta llamada termina y entrega su salida.";
+    return m;
   },
 };
 
-/* ---------- 4.2 Árbol de decisiones de paréntesis ---------- */
+/* ---------- 4.5 Los paréntesis con la plantilla ---------- */
 
-const ParenViz = {
-  buildSteps({ n, showPruned }) {
-    const nodes = [];
-    const steps = [];
-    const sols = [];
-    const q = (s) => `"${s}"`;
-
-    const add = (s, open, close, parent, ch, type) => {
-      const id = nodes.length;
-      nodes.push({ id, s, open, close, parent, ch, type, children: [] });
-      if (parent !== null) nodes[parent].children.push(id);
-      return id;
+const ParenSpec = {
+  divideLabel: "TRANSFORMA",
+  code: [
+    { t: "completar(s, ab, ce):" },
+    { t: "  si largo(s) = 2n: devolver [s]", s: "base" },
+    { t: "  opciones ← []", s: "divide" },
+    { t: "  si ab < n:  opciones += s+\"(\"", s: "divide" },
+    { t: "  si ce < ab: opciones += s+\")\"", s: "divide" },
+    { t: "  salida ← []" },
+    { t: "  para cada t en opciones:" },
+    { t: "    R ← completar(t, …)  # 🎁", s: "resuelve" },
+    { t: "    agregar R a salida   # COMBINA", s: "combina" },
+    { t: "  devolver salida" },
+  ],
+  build({ n, showPruned }) {
+    this.n = n;
+    const make = (s, a, c) => {
+      const node = dcNode({ s, a, c, base: s.length === 2 * n });
+      if (node.base) { node.out = [s]; return node; }
+      if (a < n) node.parts.push({ kind: "sub", node: make(s + "(", a + 1, c) });
+      else if (showPruned) node.parts.push({ kind: "pruned", label: `"${s}("`, why: `No se puede agregar "(": ya se abrieron los ${n}` });
+      if (c < a) node.parts.push({ kind: "sub", node: make(s + ")", a, c + 1) });
+      else if (showPruned) node.parts.push({ kind: "pruned", label: `"${s})"`, why: `No se puede agregar ")": cerrados (${c}) no es menor que abiertos (${a})` });
+      node.out = [];
+      node.parts.forEach((p) => { if (p.kind === "sub") node.out = node.out.concat(p.node.out); });
+      return node;
     };
-    const snap = (active, msg, extra = {}) =>
-      steps.push({ active, visible: nodes.length, sols: [...sols], msg, ...extra });
-
-    function rec(s, open, close, parent, ch, reason) {
-      const id = add(s, open, close, parent, ch, "node");
-      snap(id, reason);
-
-      if (s.length === 2 * n) {
-        nodes[id].type = "solution";
-        sols.push(s);
-        snap(id, `${q(s)} ya tiene longitud 2·n = ${2 * n} → <strong>¡combinación válida!</strong> La guardamos y regresamos (caso base).`);
-        return;
-      }
-
-      // Opción 1: agregar "("
-      if (open < n) {
-        rec(s + "(", open + 1, close, id, "(",
-          `Desde ${q(s)} agregamos <strong>"("</strong> porque abiertos (${open}) &lt; n (${n}).`);
-        snap(id, `<strong>Backtracking:</strong> volvemos a ${q(s)} para probar la siguiente opción.`);
-      } else if (showPruned) {
-        const pid = add(s + "(", open, close, id, "(", "pruned");
-        snap(id, `No podemos agregar "(" a ${q(s)}: ya usamos los ${n} paréntesis de apertura. <strong>Rama podada ✕</strong>`, { flash: pid });
-      }
-
-      // Opción 2: agregar ")"
-      if (close < open) {
-        rec(s + ")", open, close + 1, id, ")",
-          `Desde ${q(s)} agregamos <strong>")"</strong> porque cerrados (${close}) &lt; abiertos (${open}).`);
-        snap(id, `<strong>Backtracking:</strong> ya probamos ambas opciones desde ${q(s)}; regresamos.`);
-      } else if (showPruned) {
-        const pid = add(s + ")", open, close, id, ")", "pruned");
-        snap(id, `No podemos agregar ")" a ${q(s)}: cerrados (${close}) no es menor que abiertos (${open}); estaríamos cerrando algo que nunca se abrió. <strong>Rama podada ✕</strong>`, { flash: pid });
-      }
-    }
-
-    rec("", 0, 0, null, "", `Comenzamos con la cadena vacía. abiertos = 0, cerrados = 0, n = ${n}.`);
-    steps.push({
-      active: 0, visible: nodes.length, sols: [...sols], end: true,
-      msg: `¡Listo! Exploramos todo el árbol y encontramos <strong>${sols.length}</strong> combinaciones válidas ✅`,
-    });
-
-    // --- Posiciones del árbol ---
-    const GAP = 12, LEVEL = 70, TOP = 30;
-    let cursor = 16, maxDepth = 0;
-    const place = (id, depth) => {
-      const nd = nodes[id];
-      nd.w = nd.type === "pruned" ? 28 : Math.max(36, nd.s.length * 8.5 + 18);
-      nd.y = TOP + depth * LEVEL;
-      maxDepth = Math.max(maxDepth, depth);
-      if (!nd.children.length) {
-        nd.x = cursor + nd.w / 2;
-        cursor += nd.w + GAP;
-      } else {
-        nd.children.forEach((c) => place(c, depth + 1));
-        nd.x = (nodes[nd.children[0]].x + nodes[nd.children[nd.children.length - 1]].x) / 2;
-      }
-    };
-    place(0, 0);
-
-    this.data = { nodes, n, width: cursor + 4, height: TOP + maxDepth * LEVEL + 30 };
-    return steps;
+    return make("", 0, 0);
   },
+  call: (n) => `completar("${n.s}", ${n.a}, ${n.c})`,
+  inputHTML: (n) => `<span class="dc-in-txt">"${esc(n.s)}"</span><span class="dc-in-sub">ab=${n.a} · ce=${n.c}</span>`,
+  itemHTML: (v) => `<span class="dc-item">${esc(v)}</span>`,
 
-  setup(stage) {
-    const { nodes, width, height } = this.data;
-    const edges = nodes.filter((nd) => nd.parent !== null).map((nd) => {
-      const p = nodes[nd.parent];
-      const mx = (p.x + nd.x) / 2 + (nd.x < p.x ? -9 : nd.x > p.x ? 9 : 10);
-      const my = (p.y + nd.y) / 2 + 4;
-      return `<g class="tedge t-${nd.type}" data-id="${nd.id}">
-        <line x1="${p.x}" y1="${p.y + 15}" x2="${nd.x}" y2="${nd.y - 15}"/>
-        <text x="${mx}" y="${my}">${nd.ch}</text></g>`;
-    }).join("");
-    const nodeSvg = nodes.map((nd) => `
-      <g class="tnode t-${nd.type}" data-id="${nd.id}" transform="translate(${nd.x},${nd.y})">
-        <title>${esc(nd.type === "pruned" ? `"${nd.s}" no es válido` : `"${nd.s}"  abiertos=${nd.open} cerrados=${nd.close}`)}</title>
-        <rect x="${-nd.w / 2}" y="-15" width="${nd.w}" height="30" rx="9"/>
-        <text y="5">${nd.type === "pruned" ? "✕" : esc(nd.s === "" ? '""' : nd.s)}</text>
-      </g>`).join("");
-
-    stage.innerHTML = `
-      <div class="tree-layout">
-        <div>
-          <div class="tree-scroll" id="tree-scroll">
-            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${edges}${nodeSvg}</svg>
-          </div>
-          <div class="legend">
-            <span><i class="l-active"></i>Estado actual</span>
-            <span><i class="l-path"></i>Camino desde la raíz</span>
-            <span><i class="l-sol"></i>Combinación válida</span>
-            <span><i class="l-pruned"></i>Rama podada</span>
-          </div>
-        </div>
-        <div class="side-panel">
-          <div class="viz-panel">
-            <h4>Estado actual</h4>
-            <div class="state-box" id="paren-state"></div>
-          </div>
-          <div class="viz-panel">
-            <h4 id="sol-title">Soluciones</h4>
-            <div class="sol-list" id="sol-list"></div>
-          </div>
-        </div>
-      </div>`;
+  msgEnter(node, isRoot) {
+    return isRoot
+      ? `Llamamos a <code>completar("", 0, 0)</code> con n = ${this.n}: ¿de cuántas formas se puede completar la cadena vacía? Esta es la <b>Entrada</b>.`
+      : `<b>RESUELVE</b> 🎁: entramos en <code>${esc(this.call(node))}</code>. Por dentro sigue la misma plantilla.`;
   },
-
-  render(step, stage) {
-    const { nodes, n } = this.data;
-    const path = new Set();
-    for (let id = step.active; id !== null; id = nodes[id].parent) path.add(id);
-
-    $$(".tnode, .tedge", stage).forEach((el) => {
-      const id = +el.dataset.id;
-      el.classList.toggle("hide", id >= step.visible);
-      el.classList.toggle("on-path", path.has(id) && !step.end);
-      if (el.classList.contains("tnode")) {
-        el.classList.toggle("active", id === step.active && !step.end);
-        el.classList.toggle("flash", id === step.flash);
-      }
-    });
-
-    const a = nodes[step.active];
-    $("#paren-state", stage).innerHTML = `
-      <span>cadena</span><span>"${esc(a.s)}"</span>
-      <span>abiertos</span><span>${a.open} / ${n}</span>
-      <span>cerrados</span><span>${a.close} / ${n}</span>
-      <span>longitud</span><span>${a.s.length} / ${2 * n}</span>`;
-
-    $("#sol-title", stage).textContent = `Soluciones (${step.sols.length})`;
-    $("#sol-list", stage).innerHTML = step.sols.length
-      ? step.sols.map((s) => `<span class="sol-chip">${s}</span>`).join("")
-      : `<span class="muted">Aún ninguna.</span>`;
-
-    // Mantener visible el nodo activo
-    const box = $("#tree-scroll", stage);
-    const target = nodes[step.flash ?? step.active];
-    if (box && target) {
-      const left = target.x - box.clientWidth / 2;
-      const top = target.y - box.clientHeight / 2;
-      box.scrollTo({ left, top, behavior: "smooth" });
-    }
+  msgBase(node) {
+    return `<b>Caso base</b>: "${esc(node.s)}" ya tiene 2·n = ${2 * this.n} caracteres. No hay nada que transformar: devuelve <code>["${esc(node.s)}"]</code>.`;
+  },
+  msgDivide(node) {
+    const { s, a, c } = node, n = this.n;
+    const open = a < n ? `<b>"("</b> sí (abiertos ${a} &lt; ${n})` : `<b>"("</b> no (ya hay ${n} abiertos) ✕`;
+    const close = c < a ? `<b>")"</b> sí (cerrados ${c} &lt; abiertos ${a})` : `<b>")"</b> no (cerrados ${c} no es menor que abiertos ${a}) ✕`;
+    const k = node.subs.length;
+    return `<b>TRANSFORMA</b>: desde "${esc(s)}" probamos agregar un carácter: ${open}; ${close}. → ${k} subproblema${k === 1 ? "" : "s"}.`;
+  },
+  msgTrust(node) {
+    const list = node.subs.map((s) => `<code>completar("${esc(s.s)}")</code> → ${s.out.length} cadena${s.out.length === 1 ? "" : "s"}`).join(", ");
+    return `<b>RESUELVE</b> 🎁: confiamos en que cada llamada devuelve todas sus formas de terminar: ${list}. Haz clic en una flecha 🎁 para abrir una.`;
+  },
+  msgCombine(node, p, acc, last, isRoot) {
+    const k = p.node.out.length;
+    let m = `<b>COMBINA</b>: agregamos ${k === 1 ? "la cadena" : `las ${k} cadenas`} de <code>completar("${esc(p.node.s)}")</code> a la salida → ${acc.length} en total.`;
+    if (last) m += isRoot ? ` ✅ Esas son todas las combinaciones para n = ${this.n}.` : " Esta llamada termina y entrega su lista.";
+    return m;
   },
 };
 
@@ -499,6 +822,22 @@ function catalanDP(max) {
   return C;
 }
 
+/** Tarjeta de preguntas de comprobación. */
+function quizHTML(questions) {
+  return `
+    <article class="card lesson-card quiz">
+      <h3>✅ Comprueba lo que aprendiste</h3>
+      ${questions.map(({ q, options, correct, explain }, qi) => `
+        <div class="quiz-q" data-correct="${correct}">
+          <p><b>${qi + 1}.</b> ${q}</p>
+          <div class="quiz-options">
+            ${options.map((o, i) => `<button class="quiz-opt" data-i="${i}">${o}</button>`).join("")}
+          </div>
+          <div class="quiz-feedback hidden" data-explain="${esc(explain)}"></div>
+        </div>`).join("")}
+    </article>`;
+}
+
 const EXERCISES = [
   /* ------------------------------------------------------------------
      EJERCICIO 1
@@ -514,54 +853,55 @@ const EXERCISES = [
     forbidFlat: true,
 
     lesson: () => `
-      <div class="lesson-grid">
-        <article class="card">
-          <h3>🧠 Idea clave: la recursión</h3>
-          <p>Una <strong>función recursiva</strong> es una función que <em>se llama a sí misma</em> para resolver una versión más pequeña del mismo problema. Siempre necesita dos piezas:</p>
-          <ul class="rules">
-            <li><span class="pill base">Caso base</span><span>Una situación tan simple que se resuelve directamente, sin volver a llamar a la función.</span></li>
-            <li><span class="pill rec">Caso recursivo</span><span>La función se llama a sí misma con un problema más pequeño, acercándose cada vez al caso base.</span></li>
-          </ul>
-          <p class="muted">Cada llamada se guarda en la <strong>pila de llamadas</strong>: cuando una termina, devuelve su resultado a la que la llamó.</p>
-        </article>
-        <article class="card">
-          <h3>📦 Aplicado a este problema</h3>
-          <p>Imagina el arreglo como <strong>cajas dentro de cajas</strong>. Recorremos sus elementos uno por uno:</p>
-          <ol>
-            <li>Si el elemento es un <strong>número</strong> → lo agregamos al resultado. <span class="pill base">Caso base</span></li>
-            <li>Si es un <strong>arreglo</strong> → no sabemos qué tan profundo es… ¡y no importa! Le pedimos a la <em>misma función</em> que lo aplane y agregamos lo que devuelve. <span class="pill rec">Caso recursivo</span></li>
-          </ol>
-          <p>Cada llamada solo se preocupa de <strong>un nivel</strong>; la recursión se encarga de los niveles más profundos.</p>
-        </article>
-      </div>
+      ${templateCard(
+        {
+          entrada: "[1, [2, 3], 4, [5]]",
+          parts: [
+            { type: "direct", label: "1" },
+            { type: "sub", in: "[2, 3]", out: "[2, 3]" },
+            { type: "direct", label: "4" },
+            { type: "sub", in: "[5]", out: "[5]" },
+          ],
+          salida: "[1, 2, 3, 4, 5]",
+        },
+        "Ejemplo: <code>aplanar([1, [2, 3], 4, [5]])</code>"
+      )}
       <article class="card lesson-card">
-        <h3>📝 Pseudocódigo</h3>
-<pre class="code pseudo">función aplanar(arreglo):
-    resultado ← lista vacía
-    para cada elemento en arreglo:
-        si elemento es un arreglo:
-<span class="hl-rec">            agregar cada valor de aplanar(elemento) a resultado     ← llamada recursiva</span>
-        si no:
-<span class="hl-base">            agregar elemento a resultado                            ← caso base</span>
-    devolver resultado</pre>
-        <p class="note">💡 En JavaScript puedes saber si algo es un arreglo con <code>Array.isArray(x)</code>. Para unir arreglos puedes usar un ciclo con <code>push</code>, o <code>resultado.push(...otroArreglo)</code>.</p>
-        <p class="muted">⏱ Complejidad: <strong>O(N)</strong> en tiempo, donde N es la cantidad total de elementos (cada elemento se visita una vez).</p>
+        <h3>📦 La plantilla aplicada a este problema</h3>
+        ${stageTable([
+          ["in", "Entrada", "Un arreglo con números y sub-arreglos, por ejemplo <code>[1, [2, 3], 4]</code>."],
+          ["base", "Caso base", "Un arreglo vacío <code>[]</code> ya está aplanado: se devuelve <code>[]</code>."],
+          ["divide", "DIVIDE", "Separar los elementos. Cada <strong>número</strong> ya está resuelto y va <strong>directo</strong> a la salida; cada <strong>sub-arreglo</strong> es un subproblema más pequeño."],
+          ["resuelve", "RESUELVE 🎁", "Llamar a <code>aplanar(subArreglo)</code> y confiar en que devuelve su versión plana, sin importar qué tan profundo sea."],
+          ["combina", "COMBINA", "Juntar, en el orden original, los números y los arreglos que devolvieron las llamadas."],
+          ["in", "Salida", "Un arreglo de un solo nivel."],
+        ])}
+        <p class="note">💡 En JavaScript, <code>Array.isArray(x)</code> te dice si <code>x</code> es un subproblema. Para agregar un arreglo completo a la salida puedes usar <code>salida.push(...otroArreglo)</code>.</p>
+        <p class="muted">⏱ Complejidad: <strong>O(N)</strong>, donde N es la cantidad total de elementos: cada uno se visita una sola vez.</p>
       </article>
-      ${quizHTML({
-        q: "Para la entrada <code>[1, [2, 3]]</code>, ¿cuántas veces se llama a <code>aplanar</code> en total?",
-        options: ["1 vez", "2 veces", "3 veces"],
-        correct: 1,
-        explain: "Una llamada para el arreglo principal y otra para el sub-arreglo <code>[2, 3]</code>. Los números no generan llamadas: son el caso base.",
-      })}`,
+      ${quizHTML([
+        {
+          q: "En <code>aplanar([1, [2, 3], 4])</code>, después de DIVIDE, ¿qué partes necesitan una llamada recursiva (RESUELVE)?",
+          options: ["Solo <code>[2, 3]</code>", "<code>1</code> y <code>4</code>", "Las tres partes"],
+          correct: 0,
+          explain: "Los números ya están resueltos y van directo a la salida; solo el sub-arreglo <code>[2, 3]</code> es un subproblema.",
+        },
+        {
+          q: "Confía en la recursión: si <code>aplanar([2, [3]])</code> devuelve <code>[2, 3]</code>, ¿qué hace COMBINA en <code>aplanar([1, [2, [3]]])</code>?",
+          options: ["Une 1 con [2, 3] en orden → [1, 2, 3]", "Vuelve a recorrer [2, [3]] por dentro", "Ordena los números de menor a mayor"],
+          correct: 0,
+          explain: "COMBINA solo junta los resultados: no necesita saber cómo se resolvió el subproblema por dentro.",
+        },
+      ])}`,
 
     viz: {
-      engine: FlattenViz,
+      spec: FlattenSpec,
       inputHTML: `
-        <input type="text" class="text-input mono" id="viz-arr" value="[1, [2, [3, [4]], 5]]" aria-label="Arreglo a visualizar">
+        <input type="text" class="text-input mono" id="viz-arr" value="[1, [2, [3, 4]], 5]" aria-label="Arreglo a visualizar">
         <button class="btn primary small" id="viz-go">Visualizar</button>
         <div class="preset-chips">
-          <span class="chip" data-preset="[1, [2, [3, [4]], 5]]">[1, [2, [3, [4]], 5]]</span>
-          <span class="chip" data-preset="[[1, 2], [3, [4, 5]]]">[[1, 2], [3, [4, 5]]]</span>
+          <span class="chip" data-preset="[1, [2, [3, 4]], 5]">[1, [2, [3, 4]], 5]</span>
+          <span class="chip" data-preset="[[1, 2], 3, [4, [5]]]">[[1, 2], 3, [4, [5]]]</span>
           <span class="chip" data-preset="[[[7]], [], 8]">[[[7]], [], 8]</span>
         </div>`,
       bind(root, run) {
@@ -572,7 +912,7 @@ const EXERCISES = [
         const r = parseNestedInput($("#viz-arr").value);
         if (r.error) return r;
         const st = nestedStats(r.value);
-        if (st.count > 24 || st.maxDepth > 6) return { error: "Para visualizar usa un arreglo pequeño (máx. 24 elementos y 6 niveles)." };
+        if (st.count > 20 || st.maxDepth > 5) return { error: "Para visualizar usa un arreglo pequeño (máx. 20 elementos y 5 niveles)." };
         return r;
       },
     },
@@ -584,6 +924,13 @@ const EXERCISES = [
       <div class="io">
         <b>Entrada</b><span>Un arreglo con números enteros y otros sub-arreglos anidados.</span>
         <b>Salida</b><span>Un arreglo unidimensional con todos los números en el mismo orden.</span>
+      </div>
+      <h4>Sigue la plantilla</h4>
+      <div class="io">
+        <b>Caso base</b><span>arreglo vacío → <code>[]</code></span>
+        <b>DIVIDE</b><span>separa los elementos: números directo, sub-arreglos como subproblemas</span>
+        <b>RESUELVE 🎁</b><span><code>aplanar(subArreglo)</code></span>
+        <b>COMBINA</b><span>une todo en orden en la salida</span>
       </div>
       <h4>Ejemplos</h4>
 <pre class="code">${highlight(`aplanar([1, [2, [3, [4]], 5]])
@@ -607,34 +954,43 @@ aplanar([])
  * @returns {number[]} - Ej: [1, 2, 3, 4, 5]
  */
 function aplanar(arr) {
-  // Escribe tu solución aquí
+  // CASO BASE: ¿cuándo la respuesta es inmediata?
 
+  const salida = [];
+
+  // DIVIDE: recorre los elementos de arr
+  //   - un número va directo a la salida
+  //   - un sub-arreglo es un subproblema:
+  //       RESUELVE con una llamada recursiva (confía en ella 🎁)
+  //       y COMBINA su resultado con la salida
+
+  return salida;
 }
 `,
 
     solution: `function aplanar(arr) {
-  const resultado = [];
+  // CASO BASE: un arreglo vacío ya está aplanado
+  if (arr.length === 0) return [];
 
-  for (const elemento of arr) {
-    if (Array.isArray(elemento)) {
-      // Caso recursivo: aplanamos el sub-arreglo
-      const plano = aplanar(elemento);
-      for (const valor of plano) {
-        resultado.push(valor);
-      }
+  const salida = [];
+
+  // DIVIDE: separamos los elementos
+  for (const x of arr) {
+    if (Array.isArray(x)) {
+      const plano = aplanar(x);   // RESUELVE: confiamos en la recursión
+      salida.push(...plano);      // COMBINA
     } else {
-      // Caso base: es un número
-      resultado.push(elemento);
+      salida.push(x);             // directo a la salida
     }
   }
 
-  return resultado;
+  return salida;
 }`,
 
     hints: [
-      "Empieza creando un arreglo vacío <code>resultado</code> y recorre <code>arr</code> con un ciclo <code>for...of</code>.",
-      "Dentro del ciclo pregunta <code>Array.isArray(elemento)</code>. Si es falso, es un número: haz <code>resultado.push(elemento)</code>.",
-      "Si es un arreglo, llama a <code>aplanar(elemento)</code>: te devolverá un arreglo ya plano. Agrega cada uno de sus valores a <code>resultado</code>. No olvides <code>return resultado</code> al final.",
+      "<b>DIVIDE</b>: recorre <code>arr</code> con <code>for (const x of arr)</code>. Con <code>Array.isArray(x)</code> sabes si <code>x</code> es un subproblema (sub-arreglo) o un número.",
+      "Un número ya está resuelto: va <b>directo</b> a la salida con <code>salida.push(x)</code>.",
+      "Un sub-arreglo: <b>RESUELVE</b> con <code>const plano = aplanar(x)</code> (confía en que devuelve el arreglo plano) y <b>COMBINA</b> con <code>salida.push(...plano)</code>. No olvides <code>return salida</code>.",
     ],
 
     tests: [
@@ -675,40 +1031,29 @@ function aplanar(arr) {
     lesson: () => {
       const C = catalanDP(8);
       return `
-      <div class="lesson-grid">
-        <article class="card">
-          <h3>🧠 Idea clave: backtracking</h3>
-          <p>El <strong>backtracking</strong> (vuelta atrás) es una forma de recursión que <em>construye la respuesta paso a paso</em>. En cada paso:</p>
-          <ol>
-            <li><strong>Elige</strong> una opción (agregar un carácter).</li>
-            <li><strong>Explora</strong> recursivamente lo que sigue.</li>
-            <li><strong>Retrocede</strong> y prueba la siguiente opción.</li>
-          </ol>
-          <p>Si una opción ya no puede llevar a una respuesta válida, <strong>no la exploramos</strong> (la <em>podamos</em>). Así evitamos generar combinaciones inválidas.</p>
-        </article>
-        <article class="card">
-          <h3>🔤 Aplicado a este problema</h3>
-          <p>Construimos la cadena de izquierda a derecha, contando cuántos paréntesis llevamos <code>abiertos</code> y <code>cerrados</code>:</p>
-          <ul class="rules">
-            <li><span class="pill rec">Agregar "("</span><span>solo si <code>abiertos &lt; n</code> (aún quedan por abrir).</span></li>
-            <li><span class="pill rec">Agregar ")"</span><span>solo si <code>cerrados &lt; abiertos</code> (hay algo abierto que cerrar).</span></li>
-            <li><span class="pill base">Caso base</span><span>cuando la cadena mide <code>2·n</code>, es válida: la guardamos.</span></li>
-          </ul>
-          <p class="muted">Con estas dos reglas, <em>toda</em> cadena que llega a medir 2·n está balanceada.</p>
-        </article>
-      </div>
+      ${templateCard(
+        {
+          entrada: 'completar("(", 1, 0)',
+          parts: [
+            { type: "sub", in: '"(("', out: '["(())"]' },
+            { type: "sub", in: '"()"', out: '["()()"]' },
+          ],
+          salida: '["(())", "()()"]',
+        },
+        "Ejemplo con n = 2: ¿de cuántas formas se puede completar <code>\"(\"</code>?"
+      )}
       <article class="card lesson-card">
-        <h3>📝 Pseudocódigo</h3>
-<pre class="code pseudo">función generar(n):
-    resultado ← lista vacía
-    construir("", 0, 0)
-    devolver resultado
-
-    función construir(actual, abiertos, cerrados):
-<span class="hl-base">        si longitud(actual) = 2·n:  agregar actual a resultado; regresar   ← caso base</span>
-<span class="hl-rec">        si abiertos &lt; n:          construir(actual + "(", abiertos + 1, cerrados)</span>
-<span class="hl-rec">        si cerrados &lt; abiertos:   construir(actual + ")", abiertos, cerrados + 1)</span></pre>
-        <p class="note">💡 Puedes definir una función auxiliar <em>dentro</em> de <code>generarParentesis</code> para que tenga acceso a <code>n</code> y a <code>resultado</code>. Como las cadenas son inmutables, <code>actual + "("</code> crea una nueva: al regresar de la llamada, <code>actual</code> sigue igual (¡el retroceso es automático!).</p>
+        <h3>🔤 La plantilla aplicada a este problema</h3>
+        <p>Construimos la cadena de izquierda a derecha con una función auxiliar <code>completar(actual, abiertos, cerrados)</code> que devuelve <strong>todas las formas de terminar</strong> <code>actual</code>. Así, <code>generarParentesis(n)</code> es simplemente <code>completar("", 0, 0)</code>.</p>
+        ${stageTable([
+          ["in", "Entrada", "La cadena a medio construir y cuántos <code>\"(\"</code> y <code>\")\"</code> tiene."],
+          ["base", "Caso base", "Si la cadena mide <code>2·n</code>, está completa: se devuelve <code>[actual]</code>."],
+          ["divide", "TRANSFORMA", "Agregar un carácter: <code>actual + \"(\"</code> si <code>abiertos &lt; n</code>, y <code>actual + \")\"</code> si <code>cerrados &lt; abiertos</code>. Las opciones que no cumplen se <strong>podan</strong> ✕ (backtracking)."],
+          ["resuelve", "RESUELVE 🎁", "Llamar a <code>completar(...)</code> con cada subproblema y confiar en que devuelve todas sus formas de terminar."],
+          ["combina", "COMBINA", "Juntar las listas de los subproblemas en una sola lista."],
+          ["in", "Salida", "La lista de cadenas válidas."],
+        ])}
+        <p class="note">💡 Como las cadenas son inmutables, <code>actual + "("</code> crea una cadena nueva: al volver de la llamada, <code>actual</code> sigue igual y se puede probar la otra opción (el retroceso es automático).</p>
         <div class="note dp">
           <strong>🔗 Conexión con programación dinámica:</strong> ¿cuántas combinaciones hay? Es el <strong>número de Catalan</strong> C(n).
           Toda combinación se escribe como <code>"(" A ")" B</code>, donde A tiene i pares y B tiene n−1−i pares, por lo que
@@ -720,16 +1065,24 @@ function aplanar(arr) {
           Úsalo para comprobar que tu función devuelve la cantidad correcta.
         </div>
       </article>
-      ${quizHTML({
-        q: 'Con <code>n = 2</code> y la cadena actual <code>"()"</code>, ¿qué carácter puedes agregar?',
-        options: ['Solo "("', 'Solo ")"', "Ambos"],
-        correct: 0,
-        explain: 'abiertos = 1 &lt; 2, así que "(" está permitido. cerrados = 1 no es menor que abiertos = 1, así que ")" se poda.',
-      })}`;
+      ${quizHTML([
+        {
+          q: 'Con <code>n = 2</code>, ¿qué subproblemas genera TRANSFORMA desde <code>completar("()", 1, 1)</code>?',
+          options: ['Solo <code>"()("</code>', 'Solo <code>"())"</code>', "Los dos"],
+          correct: 0,
+          explain: 'abiertos = 1 &lt; 2, así que <code>"("</code> está permitido. cerrados = 1 no es menor que abiertos = 1, así que <code>")"</code> se poda.',
+        },
+        {
+          q: 'Con <code>n = 2</code>: <code>completar("((", 2, 0)</code> devuelve <code>["(())"]</code> y <code>completar("()", 1, 1)</code> devuelve <code>["()()"]</code>. ¿Qué devuelve <code>completar("(", 1, 0)</code>?',
+          options: ['<code>["(())", "()()"]</code>', '<code>["(())"]</code>', '<code>["(", "(())", "()()"]</code>'],
+          correct: 0,
+          explain: "Confía en la recursión: COMBINA solo junta las listas de sus dos subproblemas.",
+        },
+      ])}`;
     },
 
     viz: {
-      engine: ParenViz,
+      spec: ParenSpec,
       inputHTML: `
         <label class="checkbox">n =
           <select class="text-input" id="viz-n">
@@ -739,9 +1092,9 @@ function aplanar(arr) {
         </label>
         <label class="checkbox"><input type="checkbox" id="viz-pruned" checked> Mostrar ramas podadas</label>
         <button class="btn primary small" id="viz-go">Visualizar</button>`,
-      bind(root, run) {
-        $("#viz-n").addEventListener("change", run);
-        $("#viz-pruned").addEventListener("change", run);
+      bind() {
+        $("#viz-n").addEventListener("change", runVisualization);
+        $("#viz-pruned").addEventListener("change", runVisualization);
       },
       read() {
         return { value: { n: +$("#viz-n").value, showPruned: $("#viz-pruned").checked } };
@@ -754,6 +1107,14 @@ function aplanar(arr) {
       <div class="io">
         <b>Entrada</b><span>Un número entero <code>n</code> (1 ≤ n ≤ 8).</span>
         <b>Salida</b><span>Un arreglo de cadenas (strings) con todas las combinaciones válidas.</span>
+      </div>
+      <h4>Sigue la plantilla</h4>
+      <p>Usa una función auxiliar <code>completar(actual, abiertos, cerrados)</code> que devuelva la lista de formas de terminar <code>actual</code>:</p>
+      <div class="io">
+        <b>Caso base</b><span>largo <code>2·n</code> → <code>[actual]</code></span>
+        <b>TRANSFORMA</b><span><code>actual + "("</code> y/o <code>actual + ")"</code>, según las reglas</span>
+        <b>RESUELVE 🎁</b><span><code>completar(...)</code> de cada subproblema</span>
+        <b>COMBINA</b><span>junta las listas en una sola</span>
       </div>
       <h4>Ejemplos</h4>
 <pre class="code">${highlight(`generarParentesis(1)
@@ -774,41 +1135,46 @@ generarParentesis(3)
  * @returns {string[]} - Ej: n = 2 → ["(())", "()()"]
  */
 function generarParentesis(n) {
-  const resultado = [];
+  // Devuelve todas las formas de completar "actual" hasta tener 2·n caracteres
+  function completar(actual, abiertos, cerrados) {
+    // CASO BASE: ¿la cadena ya está completa?
 
-  // Escribe tu solución aquí (puedes crear una función auxiliar recursiva)
+    // DIVIDE / TRANSFORMA: ¿qué carácter se puede agregar?
 
-  return resultado;
+    // RESUELVE (confía en la recursión 🎁) y COMBINA los resultados
+
+  }
+
+  return completar("", 0, 0);
 }
 `,
 
     solution: `function generarParentesis(n) {
-  const resultado = [];
+  // Devuelve todas las formas de completar "actual" hasta tener 2·n caracteres
+  function completar(actual, abiertos, cerrados) {
+    // CASO BASE: la cadena ya está completa
+    if (actual.length === 2 * n) return [actual];
 
-  function construir(actual, abiertos, cerrados) {
-    // Caso base: la cadena está completa
-    if (actual.length === 2 * n) {
-      resultado.push(actual);
-      return;
+    // DIVIDE / TRANSFORMA: subproblemas con un carácter más
+    const subproblemas = [];
+    if (abiertos < n) subproblemas.push([actual + "(", abiertos + 1, cerrados]);
+    if (cerrados < abiertos) subproblemas.push([actual + ")", abiertos, cerrados + 1]);
+
+    const salida = [];
+    for (const [s, a, c] of subproblemas) {
+      const resultado = completar(s, a, c); // RESUELVE: confiamos en la recursión
+      salida.push(...resultado);            // COMBINA
     }
-    // Opción 1: abrir un paréntesis si aún quedan
-    if (abiertos < n) {
-      construir(actual + "(", abiertos + 1, cerrados);
-    }
-    // Opción 2: cerrar uno si hay alguno abierto
-    if (cerrados < abiertos) {
-      construir(actual + ")", abiertos, cerrados + 1);
-    }
+    return salida;
   }
 
-  construir("", 0, 0);
-  return resultado;
+  return completar("", 0, 0);
 }`,
 
     hints: [
-      "Crea dentro de <code>generarParentesis</code> una función auxiliar <code>construir(actual, abiertos, cerrados)</code> y llámala con <code>construir(\"\", 0, 0)</code>.",
-      "Caso base: si <code>actual.length === 2 * n</code>, agrega <code>actual</code> a <code>resultado</code> y usa <code>return</code>.",
-      "Caso recursivo: si <code>abiertos &lt; n</code> llama a <code>construir(actual + \"(\", abiertos + 1, cerrados)</code>; si <code>cerrados &lt; abiertos</code> llama a <code>construir(actual + \")\", abiertos, cerrados + 1)</code>.",
+      "<b>Caso base</b>: si <code>actual.length === 2 * n</code>, la cadena está completa: devuelve <code>[actual]</code> (una lista con una sola cadena).",
+      "<b>TRANSFORMA</b>: los subproblemas son <code>actual + \"(\"</code> (si <code>abiertos &lt; n</code>) y <code>actual + \")\"</code> (si <code>cerrados &lt; abiertos</code>).",
+      "<b>RESUELVE y COMBINA</b>: crea <code>const salida = []</code>; para cada subproblema llama a <code>completar(...)</code> y agrega su resultado con <code>salida.push(...resultado)</code>. Al final, <code>return salida</code>.",
     ],
 
     tests: [1, 2, 3, 4, 5, 6, 8].map((n) => ({ input: n, label: `n = ${n}`, expected: refParentesis(n) })),
@@ -836,19 +1202,6 @@ function generarParentesis(n) {
     },
   },
 ];
-
-/** HTML de una pregunta rápida de comprobación. */
-function quizHTML({ q, options, correct, explain }) {
-  return `
-    <article class="card lesson-card quiz" data-correct="${correct}">
-      <h3>✅ Comprueba lo que aprendiste</h3>
-      <p>${q}</p>
-      <div class="quiz-options">
-        ${options.map((o, i) => `<button class="quiz-opt" data-i="${i}">${o}</button>`).join("")}
-      </div>
-      <div class="quiz-feedback hidden" data-explain="${esc(explain)}"></div>
-    </article>`;
-}
 
 /* ===================== 6. INTERFAZ ===================== */
 
@@ -893,8 +1246,10 @@ function setTab(tab) {
   $("#tab-learn").classList.toggle("hidden", tab !== "learn");
   $("#tab-practice").classList.toggle("hidden", tab !== "practice");
   if (tab === "practice") {
-    Player.pause();
-    updateGutter();
+    dcPause();
+    if (current.type !== "interactive") updateGutter();
+  } else {
+    dcRender(); // las flechas se calculan con el diagrama visible
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -908,68 +1263,92 @@ function updateTabsState() {
   btn.classList.toggle("done", p.solved);
 }
 
-/* ---------- 6.3 Reproductor de pasos ---------- */
+/* ---------- 6.3 Controles del visualizador ---------- */
 
-const SPEEDS = [1600, 1100, 750, 450, 220];
-
-const Player = {
-  steps: [],
-  idx: 0,
-  timer: null,
-  engine: null,
-
-  load(engine, steps) {
-    this.pause();
-    this.engine = engine;
-    this.steps = steps;
-    this.idx = 0;
-    const scrub = $("#viz-scrub");
-    scrub.max = Math.max(0, steps.length - 1);
-    this.go(0);
-  },
-
-  go(i) {
-    if (!this.steps.length) return;
-    this.idx = Math.max(0, Math.min(i, this.steps.length - 1));
-    const step = this.steps[this.idx];
-    this.engine.render(step, $("#viz-stage"));
-    $("#viz-msg").innerHTML = step.msg;
-    $("#viz-counter").textContent = `${this.idx + 1} / ${this.steps.length}`;
-    $("#viz-scrub").value = this.idx;
-    const atStart = this.idx === 0;
-    const atEnd = this.idx === this.steps.length - 1;
-    $("#viz-first").disabled = $("#viz-prev").disabled = atStart;
-    $("#viz-last").disabled = $("#viz-next").disabled = atEnd;
-  },
-
-  play() {
-    if (!this.steps.length) return;
-    if (this.idx >= this.steps.length - 1) this.go(0);
-    clearInterval(this.timer);
-    this.timer = setInterval(() => {
-      if (this.idx >= this.steps.length - 1) { this.pause(); return; }
-      this.go(this.idx + 1);
-    }, SPEEDS[+$("#viz-speed").value - 1]);
-    $("#viz-play").textContent = "⏸";
-  },
-
-  pause() {
-    clearInterval(this.timer);
-    this.timer = null;
-    $("#viz-play").textContent = "▶";
-  },
-
-  toggle() { this.timer ? this.pause() : this.play(); },
+const MODE_HELP = {
+  trust: "🎁 <b>Confiar</b>: solo se ejecuta la llamada principal. Cada llamada recursiva es una flecha RESUELVE que entrega su resultado; haz clic en una para abrirla.",
+  trace: "🌀 <b>Rastrear</b>: se abren todas las llamadas, en el orden en que la computadora las ejecuta.",
 };
 
-function initPlayerControls() {
-  $("#viz-first").addEventListener("click", () => { Player.pause(); Player.go(0); });
-  $("#viz-prev").addEventListener("click", () => { Player.pause(); Player.go(Player.idx - 1); });
-  $("#viz-next").addEventListener("click", () => { Player.pause(); Player.go(Player.idx + 1); });
-  $("#viz-last").addEventListener("click", () => { Player.pause(); Player.go(Player.steps.length - 1); });
-  $("#viz-play").addEventListener("click", () => Player.toggle());
-  $("#viz-scrub").addEventListener("input", (e) => { Player.pause(); Player.go(+e.target.value); });
-  $("#viz-speed").addEventListener("input", () => { if (Player.timer) Player.play(); });
+function setMode(mode) {
+  DC.mode = mode;
+  $$("#viz-mode button").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
+  $("#viz-mode-help").innerHTML = MODE_HELP[mode];
+}
+
+function initVizControls() {
+  $("#viz-first").addEventListener("click", () => { dcPause(); dcGo(1); });
+  $("#viz-prev").addEventListener("click", () => { dcPause(); dcGo(DC.i - 1); });
+  $("#viz-next").addEventListener("click", () => { dcPause(); dcNext(); });
+  $("#viz-last").addEventListener("click", () => { dcPause(); dcGo(DC.steps.length); });
+  $("#viz-play").addEventListener("click", () => (DC.timer ? dcPause() : dcPlay()));
+  $("#viz-scrub").addEventListener("input", (e) => { dcPause(); dcGo(+e.target.value); });
+  $("#viz-speed").addEventListener("input", () => { if (DC.timer) { dcPause(); dcPlay(); } });
+
+  $("#viz-mode").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.v === DC.mode) return;
+    setMode(b.dataset.v);
+    if (DC.spec) dcLoad(DC.spec, DC.input);
+  });
+
+  $("#viz-expand").addEventListener("click", () => {
+    let changed = true;
+    while (changed) { // abrir de arriba hacia abajo hasta que no quede nada cerrado a la vista
+      changed = false;
+      for (const n of DC.nodes) {
+        if (isShown(n) && dcExpand(n)) { DC.manual.push({ id: n.id, op: "open" }); changed = true; }
+      }
+    }
+    dcPause();
+    DC.flash = new Set();
+    DC.glow = new Set();
+    dcRender();
+  });
+
+  $("#viz-collapse").addEventListener("click", () => {
+    DC.nodes.forEach((n) => { if (dcCollapse(n)) DC.manual.push({ id: n.id, op: "close" }); });
+    dcPause();
+    DC.flash = new Set();
+    DC.glow = new Set();
+    dcRender();
+  });
+
+  // Abrir / cerrar una llamada haciendo clic en el diagrama
+  $("#viz-canvas").addEventListener("click", (e) => {
+    const o = e.target.closest("[data-open]");
+    if (o) {
+      const n = DC.nodes[+o.dataset.open];
+      if (dcExpand(n)) {
+        DC.manual.push({ id: n.id, op: "open" });
+        dcPause();
+        DC.flash = new Set(n.parts.map((p) => partKey(n, p)));
+        DC.glow = new Set();
+        DC.focus = `in-${n.id}`;
+        dcRender();
+      }
+      return;
+    }
+    const c = e.target.closest("[data-close]");
+    if (c) {
+      const n = DC.nodes[+c.dataset.close];
+      if (dcCollapse(n)) {
+        DC.manual.push({ id: n.id, op: "close" });
+        dcPause();
+        DC.flash = new Set([`out-${n.id}`]);
+        DC.glow = new Set();
+        dcRender();
+      }
+    }
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (current && !$("#tab-learn").classList.contains("hidden")) dcRender(); }, 120);
+  });
+
+  setMode(DC.mode);
 }
 
 function runVisualization() {
@@ -982,9 +1361,7 @@ function runVisualization() {
     return;
   }
   errBox.classList.add("hidden");
-  const steps = viz.engine.buildSteps(r.value);
-  viz.engine.setup($("#viz-stage"), r.value);
-  Player.load(viz.engine, steps);
+  dcLoad(viz.spec, r.value);
 }
 
 /* ---------- 6.4 Lección ---------- */
@@ -992,27 +1369,33 @@ function runVisualization() {
 function renderLesson(ex) {
   $("#lesson-content").innerHTML = ex.lesson();
 
-  // Mini quiz
-  $$(".quiz", $("#lesson-content")).forEach((quiz) => {
-    const correct = +quiz.dataset.correct;
-    const fb = $(".quiz-feedback", quiz);
-    $$(".quiz-opt", quiz).forEach((btn) => btn.addEventListener("click", () => {
-      $$(".quiz-opt", quiz).forEach((b) => b.classList.remove("right", "wrong"));
+  // Preguntas de comprobación
+  $$(".quiz-q", $("#lesson-content")).forEach((qBox) => {
+    const correct = +qBox.dataset.correct;
+    const fb = $(".quiz-feedback", qBox);
+    $$(".quiz-opt", qBox).forEach((btn) => btn.addEventListener("click", () => {
+      $$(".quiz-opt", qBox).forEach((b) => b.classList.remove("right", "wrong"));
       const ok = +btn.dataset.i === correct;
       btn.classList.add(ok ? "right" : "wrong");
       fb.innerHTML = ok
         ? `🎉 ¡Correcto! ${fb.dataset.explain}`
-        : "Mmm, no exactamente. Vuelve a mirar la visualización e inténtalo otra vez.";
+        : "Mmm, no exactamente. Piensa en las etapas de la plantilla e inténtalo otra vez.";
       fb.classList.remove("hidden");
     }));
   });
 
-  // Visualizador
-  const inputBox = $("#viz-input");
-  inputBox.innerHTML = ex.viz.inputHTML;
-  ex.viz.bind(inputBox, runVisualization);
-  $("#viz-go").addEventListener("click", runVisualization);
-  runVisualization();
+  // Visualizador (solo en los ejercicios de código)
+  $(".visualizer").classList.toggle("hidden", !ex.viz);
+  if (ex.viz) {
+    const inputBox = $("#viz-input");
+    inputBox.innerHTML = ex.viz.inputHTML;
+    ex.viz.bind(inputBox, runVisualization);
+    $("#viz-go").addEventListener("click", runVisualization);
+    runVisualization();
+  } else {
+    dcPause();
+    DC.root = null;
+  }
 
   $("#btn-understood").textContent = Progress.get(ex.id).lessonDone
     ? "Ir al ejercicio →"
@@ -1208,13 +1591,7 @@ async function runTests() {
   if (all && !looksRecursive(code, ex.fnName)) {
     summary += `<div class="summary warn">⚠ Tus pruebas pasan, pero no detectamos una llamada recursiva. El objetivo del ejercicio es practicar recursión: ¡intenta resolverlo así!</div>`;
   } else if (all) {
-    const p = Progress.get(ex.id);
-    if (!p.solved) {
-      Progress.set(ex.id, { solved: true });
-      updateGlobalProgress();
-      updateTabsState();
-      toast("¡Ejercicio resuelto! 🎉");
-    }
+    markSolved(ex);
   }
 
   results.innerHTML = summary + rows.join("");
@@ -1264,13 +1641,30 @@ async function runCustom() {
 
 /* ---------- 6.6 Abrir un ejercicio ---------- */
 
+/** Marca un ejercicio como resuelto (pruebas superadas o actividad completada). */
+function markSolved(ex) {
+  if (Progress.get(ex.id).solved) return;
+  Progress.set(ex.id, { solved: true });
+  updateGlobalProgress();
+  if (current === ex) updateTabsState();
+  toast("¡Ejercicio resuelto! 🎉");
+}
+
 function openExercise(ex) {
   current = ex;
   $("#ex-number").textContent = ex.num;
   $("#ex-title").textContent = ex.title;
   $("#ex-subtitle").textContent = ex.subtitle;
   renderLesson(ex);
-  renderPractice(ex);
+
+  // Ejercicios de código: editor y pruebas. Ejercicios interactivos: actividad sin código.
+  const interactive = ex.type === "interactive";
+  $(".practice-grid").classList.toggle("hidden", interactive);
+  $("#activity").classList.toggle("hidden", !interactive);
+  $("#activity").innerHTML = "";
+  if (interactive) ex.activity.mount($("#activity"), { solved: () => markSolved(ex) });
+  else renderPractice(ex);
+
   updateTabsState();
   setTab("learn");
 }
@@ -1280,7 +1674,7 @@ function openExercise(ex) {
 function route() {
   const match = location.hash.match(/^#\/ejercicio\/([\w-]+)/);
   const ex = match && EXERCISES.find((e) => e.id === match[1]);
-  Player.pause();
+  dcPause();
 
   if (ex) {
     $("#view-home").classList.add("hidden");
@@ -1296,7 +1690,7 @@ function route() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  initPlayerControls();
+  initVizControls();
   initEditor();
 
   $$(".step-tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));

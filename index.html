@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AprendeAlgo — Aprende a resolver y visualizar algoritmos</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="actividades.css">
 </head>
 <body>
   <!-- Barra superior -->
@@ -23,11 +24,11 @@
     <!-- ===================== VISTA: INICIO ===================== -->
     <section id="view-home" class="view">
       <div class="hero">
-        <h1>Aprende a pensar de forma recursiva</h1>
+        <h1>Aprende recursión y programación dinámica</h1>
         <p>
-          Cada ejercicio comienza con una <strong>lección breve</strong> y una
-          <strong>visualización paso a paso</strong> del algoritmo. Cuando lo entiendas,
-          escribe tu propia solución y compruébala con las pruebas automáticas.
+          Cada ejercicio comienza con una <strong>lección breve</strong> del algoritmo. Luego lo
+          practicas: en unos escribes tu propia solución y la compruebas con pruebas automáticas;
+          en otros (<strong>interactivos</strong>) resuelves el problema manipulando objetos, sin escribir código.
         </p>
       </div>
       <div class="cards" id="exercise-cards"></div>
@@ -61,26 +62,58 @@
 
         <section class="card visualizer">
           <div class="viz-head">
-            <h3>👀 Míralo funcionar paso a paso</h3>
+            <h3>👀 La plantilla en acción</h3>
             <div class="viz-input" id="viz-input"></div>
           </div>
           <div class="viz-error hidden" id="viz-error"></div>
 
-          <div class="viz-msg" id="viz-msg">Pulsa <strong>Visualizar</strong> para comenzar.</div>
+          <div class="dc-layout">
+            <!-- Panel lateral: modo, controles, etapas y código -->
+            <aside class="dc-side">
+              <div class="dc-tabs" id="viz-mode">
+                <button data-v="trust" class="on" title="Confiar en la recursión">🎁 Confiar</button>
+                <button data-v="trace" title="Rastrear todas las llamadas">🌀 Rastrear</button>
+              </div>
+              <p class="dc-help" id="viz-mode-help"></p>
 
-          <div class="viz-stage" id="viz-stage"></div>
+              <div class="dc-row">
+                <button class="icon-btn" id="viz-first" title="Ir al inicio">⏮</button>
+                <button class="icon-btn" id="viz-prev" title="Paso anterior">◀</button>
+                <button class="icon-btn play" id="viz-play" title="Reproducir / pausar">▶</button>
+                <button class="icon-btn" id="viz-next" title="Paso siguiente">▶▏</button>
+                <button class="icon-btn" id="viz-last" title="Ir al final">⏭</button>
+              </div>
+              <div class="dc-row">
+                <input type="range" id="viz-scrub" min="1" max="1" value="1" class="scrub" aria-label="Paso">
+              </div>
+              <div class="dc-row">
+                <label class="speed">⏩ Velocidad <input type="range" id="viz-speed" min="1" max="5" value="3"></label>
+              </div>
+              <div class="dc-row">
+                <button class="btn ghost small grow" id="viz-expand" title="Abrir todas las llamadas">⊞ Abrir todo</button>
+                <button class="btn ghost small grow" id="viz-collapse" title="Cerrar todas las llamadas">⊟ Cerrar todo</button>
+              </div>
 
-          <div class="viz-controls">
-            <button class="icon-btn" id="viz-first" title="Ir al inicio">⏮</button>
-            <button class="icon-btn" id="viz-prev" title="Paso anterior">◀</button>
-            <button class="icon-btn play" id="viz-play" title="Reproducir / pausar">▶</button>
-            <button class="icon-btn" id="viz-next" title="Paso siguiente">▶▏</button>
-            <button class="icon-btn" id="viz-last" title="Ir al final">⏭</button>
-            <input type="range" id="viz-scrub" min="0" max="0" value="0" class="scrub" aria-label="Paso">
-            <span class="viz-counter" id="viz-counter">0 / 0</span>
-            <label class="speed">Velocidad
-              <input type="range" id="viz-speed" min="1" max="5" value="3">
-            </label>
+              <div class="dc-stages">
+                <div class="dc-stage divide" id="st-divide">DIVIDE</div>
+                <div class="dc-stage resuelve" id="st-resuelve">RESUELVE 🎁</div>
+                <div class="dc-stage combina" id="st-combina">COMBINA</div>
+                <div class="dc-stage base" id="st-base">CASO BASE</div>
+              </div>
+
+              <div class="dc-stats">
+                <div class="dc-stat"><div class="k">📞 Llamadas a la vista</div><div class="v" id="viz-calls">0</div></div>
+                <div class="dc-stat"><div class="k">👣 Paso</div><div class="v" id="viz-counter">0 / 0</div></div>
+              </div>
+
+              <pre class="dc-code" id="viz-code"></pre>
+            </aside>
+
+            <!-- Diagrama -->
+            <div class="dc-main">
+              <div class="viz-msg" id="viz-msg">Pulsa <strong>Visualizar</strong> para comenzar.</div>
+              <div class="dc-wrap" id="viz-wrap"><div class="dc-canvas" id="viz-canvas"></div></div>
+            </div>
           </div>
         </section>
 
@@ -91,6 +124,9 @@
 
       <!-- ---------- PESTAÑA 2: PRACTICA ---------- -->
       <div id="tab-practice" class="tab-panel hidden">
+        <!-- Actividad interactiva (ejercicios sin código) -->
+        <div id="activity" class="activity hidden"></div>
+
         <div class="practice-grid">
           <!-- Enunciado -->
           <aside class="card statement" id="statement"></aside>
@@ -147,5 +183,6 @@
   <div id="toast" class="toast"></div>
 
   <script src="script.js"></script>
+  <script src="actividades.js"></script>
 </body>
 </html>

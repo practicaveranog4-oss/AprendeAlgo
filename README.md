@@ -4,8 +4,8 @@ Aplicación web educativa para **aprender a resolver y visualizar problemas de a
 
 Cada ejercicio sigue el mismo camino:
 
-1. **Aprende el algoritmo:** una lección breve explica la técnica que se necesita, con pseudocódigo, una pregunta de comprobación y una **visualización paso a paso**.
-2. **Resuelve el ejercicio:** el usuario escribe su propia solución en un editor y la comprueba con **pruebas automáticas**.
+1. **Aprende el algoritmo:** una lección breve explica la técnica que se necesita, con la plantilla de la solución, preguntas de comprobación y, en los ejercicios de código, una **visualización paso a paso**.
+2. **Resuelve el ejercicio:** según el tipo de ejercicio, el usuario escribe su propia solución y la comprueba con **pruebas automáticas**, o resuelve una **actividad interactiva sin escribir código**.
 
 > La pestaña de práctica permanece bloqueada 🔒 hasta que el usuario revisa la lección y pulsa **"Entendido"**. Así se asegura que siempre conozca el algoritmo antes de intentar el ejercicio.
 
@@ -26,16 +26,17 @@ Cada ejercicio sigue el mismo camino:
 
 ## Estado actual del proyecto
 
-**Versión 0.1: primer avance funcional.** Lo que está hecho:
+**Versión 0.2: plantilla recursiva y ejercicios interactivos.** Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
-| Página de inicio | Tarjetas de los ejercicios con etiquetas (tema y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
-| Lecciones | Explicación breve de la técnica, pseudocódigo resaltado, consejos de JavaScript y una pregunta rápida con retroalimentación. |
-| Visualizador | Reproductor paso a paso: reproducir y pausar, avanzar y retroceder, ir al inicio o al final, barra para moverse entre pasos y control de velocidad. Cada paso trae un mensaje que explica qué ocurre. |
+| Página de inicio | Tarjetas de los 4 ejercicios con etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
+| Lecciones | Explicación breve de la técnica con la **plantilla** Entrada → DIVIDE → RESUELVE → COMBINA → Salida, tabla de etapas y preguntas rápidas con retroalimentación. |
+| Visualizador | En los ejercicios de código: modos **🎁 Confiar** (cada llamada recursiva es una caja que entrega su resultado y se puede abrir con un clic) y **🌀 Rastrear** (se abren todas las llamadas en el orden de ejecución). Reproducir y pausar, avanzar y retroceder, barra de pasos, velocidad, abrir y cerrar todo, etapa actual resaltada y código con la línea en ejecución. |
 | Editor de código | Números de línea, tecla `Tab` para indentar, sangría automática al pulsar `Enter` y `Ctrl + Enter` para ejecutar. El código se guarda automáticamente. |
 | Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `console.log` aparece en una consola. |
-| Ayudas | 3 pistas por ejercicio que se desbloquean de a una, y un botón para ver la solución de referencia (pide confirmación). |
+| Ejercicios interactivos | Ejercicios 3 y 4: se resuelven arrastrando y haciendo clic sobre objetos, sin código. Muestran la matriz o tabla de PD llenándose y explican cada error con una animación. |
+| Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una, y un botón para ver la solución de referencia (pide confirmación). Pista en la actividad de los gatos. |
 | Entrada personalizada | El usuario puede ejecutar su función con su propia entrada y compararla con el resultado correcto. |
 | Seguridad del código del usuario | Se ejecuta en un *Web Worker* con un **límite de 3 segundos**, así un bucle infinito no congela la página. Se detecta el desbordamiento de pila (falta de caso base). |
 | Validaciones didácticas | En el ejercicio 1 se prohíben `.flat()` y `.flatMap()`. Si las pruebas pasan pero no se detecta una llamada recursiva, aparece un aviso. |
@@ -80,17 +81,19 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 
 1. En la página de inicio, elige un ejercicio.
 2. **Paso 1, Aprende el algoritmo:**
-   - Lee la explicación y el pseudocódigo.
-   - Responde la pregunta rápida.
-   - En **"Míralo funcionar paso a paso"**, elige una entrada y usa los controles (▶, ◀, ⏮, ⏭) para recorrer el algoritmo.
+   - Lee la explicación y la plantilla de la solución.
+   - Responde las preguntas rápidas.
+   - En los ejercicios de código, usa **"👀 La plantilla en acción"**: elige una entrada, cambia entre **🎁 Confiar** y **🌀 Rastrear**, y usa los controles (▶, ◀, ⏮, ⏭) para recorrer el algoritmo. Haz clic en una llamada para abrirla.
    - Pulsa **"Entendido, ¡ir al ejercicio!"**.
 3. **Paso 2, Resuelve el ejercicio:**
-   - Lee el enunciado (columna izquierda).
-   - Escribe tu solución en el editor (no cambies el nombre de la función).
-   - Pulsa **"▶ Ejecutar pruebas"** o `Ctrl + Enter`.
-   - Si te atascas, usa **💡 Pista**. Como último recurso, **👁 Ver solución**.
-   - Prueba casos propios en **"🧪 Prueba con tu propia entrada"**.
-4. Cuando pasas todas las pruebas, el ejercicio queda marcado como **✓ Resuelto**.
+   - **Ejercicios de código (1 y 2):**
+     - Lee el enunciado (columna izquierda).
+     - Escribe tu solución en el editor (no cambies el nombre de la función).
+     - Pulsa **"▶ Ejecutar pruebas"** o `Ctrl + Enter`.
+     - Si te atascas, usa **💡 Pista**. Como último recurso, **👁 Ver solución**.
+     - Prueba casos propios en **"🧪 Prueba con tu propia entrada"**.
+   - **Ejercicios interactivos (3 y 4):** sigue las indicaciones en pantalla, haciendo clic y arrastrando los objetos. No hay que escribir código.
+4. Cuando pasas todas las pruebas o completas la actividad, el ejercicio queda marcado como **✓ Resuelto**.
 
 > Para empezar de cero, borra los datos del sitio en el navegador o ejecuta `localStorage.clear()` en la consola de desarrollador (F12).
 
@@ -110,9 +113,9 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 aplanar([1, [2, [3, [4]], 5]]);  // → [1, 2, 3, 4, 5]
 ```
 
-**Lección:** caso base y caso recursivo, la pila de llamadas, y la idea de "cajas dentro de cajas". Complejidad O(N).
+**Lección:** la plantilla aplicada al problema: **DIVIDE** separa el arreglo en sus elementos, cada sub-arreglo se **RESUELVE** con una llamada recursiva (confiando en que devuelve su versión plana), y **COMBINA** junta los resultados en orden. Caso base: el arreglo vacío. Complejidad O(N).
 
-**Visualización:** el arreglo se dibuja con corchetes de un color por nivel de anidación. Se resalta el elemento que se procesa y se muestra la **pila de llamadas**, con el `resultado` parcial de cada llamada. Así se ve cómo cada sub-arreglo se aplana y se devuelve a quien lo llamó.
+**Visualización:** cada llamada se dibuja como una nube con su entrada; las flechas DIVIDE, RESUELVE y COMBINA conectan la entrada con los subproblemas y con la salida. En modo Confiar las llamadas recursivas quedan cerradas como 🎁; en modo Rastrear se abren todas.
 
 **Pruebas:** ejemplo del enunciado, varios niveles, arreglo vacío, arreglo ya plano, anidación muy profunda, sub-arreglos vacíos, ceros y negativos, y un caso grande.
 
@@ -128,7 +131,7 @@ generarParentesis(3);
 // → ["((()))", "(()())", "(())()", "()(())", "()()()"]
 ```
 
-**Lección:** elegir, explorar y retroceder. Las dos reglas de poda (`"("` si `abiertos < n`; `")"` si `cerrados < abiertos`) y el caso base (longitud `2·n`).
+**Lección:** la plantilla con **TRANSFORMA**: a la cadena parcial se le agrega `"("` (si `abiertos < n`) o `")"` (si `cerrados < abiertos`), cada opción se **RESUELVE** recursivamente y **COMBINA** une las listas de soluciones. Caso base: la cadena tiene longitud `2·n`.
 
 **Conexión con programación dinámica:** la cantidad de combinaciones es el **número de Catalan** C(n). La lección lo calcula con tabulación usando `C(n) = Σ C(i) · C(n−1−i)`, y la tabla sirve para comprobar cuántas soluciones debe devolver la función.
 
@@ -136,9 +139,40 @@ generarParentesis(3);
 |---|---|---|---|---|---|---|---|---|---|
 | C(n) | 1 | 1 | 2 | 5 | 14 | 42 | 132 | 429 | 1430 |
 
-**Visualización:** se dibuja el **árbol de decisiones** para n = 1 a 4, recorrido en profundidad. Se ven el estado actual, el camino desde la raíz, las **ramas podadas ✕** (se pueden ocultar) y las soluciones a medida que se encuentran.
+**Visualización:** el mismo visualizador de la plantilla, para n = 1 a 4. Se ven las llamadas como nubes, las opciones **podadas ✕** y las soluciones que cada llamada devuelve hacia arriba.
 
 **Pruebas:** n = 1, 2, 3, 4, 5, 6 y 8 (1430 combinaciones). Se comparan sin importar el orden y se detectan repetidos.
+
+### Ejercicio 3: La Bóveda de la Mochila (interactivo)
+
+- **Técnica:** programación dinámica y subestructura óptima. Dificultad: media.
+- **Objetivo:** entender cómo decidir sobre un objeto reduce el problema a dos subproblemas, y por qué guardar resultados evita recalcular estados.
+- **Escenario:** una mochila que aguanta **11 kg** y una cinta transportadora con reliquias etiquetadas con peso y valor (por ejemplo 4 kg / $10, 12 kg / $4, 2 kg / $2).
+
+```
+V(c, i) = max( V(c − wᵢ, i+1) + vᵢ , V(c, i+1) )      V(c, n+1) = 0
+```
+
+**Actividad:** al hacer clic en el objeto actual se abre el **Espejo de Decisiones**: dos mochilas fantasma.
+
+- **Incluir:** si el objeto cabe, la barra de capacidad baja a `c − wᵢ` y una **caja fuerte sellada** muestra el valor óptimo ya resuelto `V(c − wᵢ, i+1)` más `vᵢ`.
+- **Omitir:** el objeto va a la bandeja gris, la capacidad se mantiene y la caja fuerte muestra `V(c, i+1)`.
+
+El usuario arrastra al **pedestal** la mochila que gana más; si elige la peor, se le explica por qué. Cada decisión ilumina su celda en la **matriz de estados (c, i)**, y cuando un estado guardado se vuelve a necesitar, su celda lanza un **rayo de energía ⚡ O(1)**. Al final se compara la cantidad de estados calculados con las llamadas que haría la recursión sin memoria.
+
+### Ejercicio 4: ¡Alimenta a los Gatos! (interactivo)
+
+- **Técnica:** subestructura óptima y función de recurrencia. Dificultad: media.
+- **Objetivo:** alimentar al máximo de gatos sin que ninguno coma dos veces, y construir la recurrencia que lo resuelve.
+- **Escenario:** un sendero de piedras `1…n` con gatos flotando sobre intervalos `[l, r]` (por ejemplo [1, 2], [2, 4], [4, 5]). Incluye un segundo escenario más difícil.
+
+```
+G(i) = max( G(i + 1) , G(next(i)) + c(i) )      G(n + 1) = 0
+```
+
+**Etapa A, el tablero de piedras:** el usuario pone platos en las piedras. Un plato en `i` alimenta a todos los gatos cuyo intervalo cubre `i`; si un gato come dos veces, **bufa** 🙀 y la jugada se reinicia. Al alimentar en `i`, una barrera 🚧 bloquea las piedras incompatibles y se resalta `next(i)`, donde empieza el subproblema independiente, frente a la opción de saltar a `i + 1`.
+
+**Etapa B, el ensamblador magnético:** con los dos subproblemas resaltados, el usuario arrastra bloques de rompecabezas a las ranuras de la ecuación y conecta el caso base `G(n + 1) = 0`. Si coloca un término incorrecto (por ejemplo `G(i + 1) + c(i)`), una animación ejecuta esa fórmula sobre los gatos y muestra cuál terminó sobrealimentado. Con la ecuación completa, la tabla `G` se llena de derecha a izquierda y se reconstruye el mejor plan.
 
 ---
 
@@ -146,11 +180,13 @@ generarParentesis(3);
 
 ```
 AprendeAlgo/
-├── index.html      # Estructura: inicio, vista de ejercicio, pestañas, visualizador y editor
-├── styles.css      # Estilos (variables de color, componentes, visualizaciones, responsive)
-├── script.js       # Toda la lógica de la aplicación
-├── .gitignore      # Archivos que no se suben al repositorio
-└── README.md       # Este documento
+├── index.html        # Estructura: inicio, vista de ejercicio, pestañas, visualizador, editor y actividad
+├── styles.css        # Estilos (variables de color, componentes, plantilla, visualizador, responsive)
+├── script.js         # Lógica de la aplicación y ejercicios de código (1 y 2)
+├── actividades.js    # Ejercicios interactivos sin código (3 y 4)
+├── actividades.css   # Estilos de los ejercicios interactivos
+├── .gitignore        # Archivos que no se suben al repositorio
+└── README.md         # Este documento
 ```
 
 ### Organización de `script.js`
@@ -160,10 +196,19 @@ AprendeAlgo/
 | 1. Utilidades | `esc` (escapar HTML), `show` (formatear valores), `highlight` (resaltado de sintaxis), `toast` |
 | 2. Progreso | Objeto `Progress`: lee y guarda el avance en `localStorage` |
 | 3. Ejecutor de código | `runnerCore`, `runUserCode` (Web Worker con tiempo límite) y `looksRecursive` |
-| 4. Visualizaciones | `FlattenViz` (aplanador) y `ParenViz` (árbol de paréntesis) |
-| 5. Ejercicios | Arreglo `EXERCISES` con la definición completa de cada ejercicio |
-| 6. Interfaz | Inicio, pestañas, reproductor de pasos (`Player`), lección, editor y pruebas |
+| 4. Visualizaciones | Diagrama de la plantilla (`templateSVG`), motor del visualizador (`dcLoad`, `dcRender`, `dcDrawLinks`…) y las especificaciones `FlattenSpec` y `ParenSpec` |
+| 5. Ejercicios | Arreglo `EXERCISES` con la definición completa de cada ejercicio de código |
+| 6. Interfaz | Inicio, pestañas, controles del visualizador, lección, editor, pruebas y montaje de las actividades |
 | 7. Enrutador | Navegación por hash: `#/` (inicio) y `#/ejercicio/<id>` |
+
+### Organización de `actividades.js`
+
+| Parte | Contenido |
+|---|---|
+| Utilidades | `energyRay` (rayo de reutilización entre dos elementos) |
+| `Vault` | Ejercicio 3: PD con memoria `V(c, i)`, espejo de decisiones, pedestal y matriz de estados |
+| `catsModel` y `Cats` | Ejercicio 4: cálculo de `c(i)`, `next(i)` y `G(i)`, tablero de piedras, ensamblador de la ecuación y animación de fórmulas incorrectas |
+| Definición | Agrega los ejercicios 3 y 4 al arreglo `EXERCISES` |
 
 ---
 
@@ -171,13 +216,14 @@ AprendeAlgo/
 
 ### Visualizaciones basadas en "pasos"
 
-Cada visualización tiene tres funciones:
+El visualizador de los ejercicios de código construye un **árbol de llamadas** a partir de la entrada y una lista de pasos:
 
-- `buildSteps(entrada)`: ejecuta una versión **instrumentada** del algoritmo y guarda una "foto" del estado en cada momento importante (llamada, número agregado, retorno, poda, backtracking…), junto con un mensaje explicativo.
-- `setup(escenario, entrada)`: dibuja la estructura fija (el arreglo, o el árbol completo en SVG).
-- `render(paso, escenario)`: actualiza clases y paneles para mostrar un paso concreto.
+- Cada ejercicio define una especificación (`FlattenSpec` o `ParenSpec`) que indica cómo **dividir** una entrada, cuál es el **caso base**, cómo **combinar** los resultados, las líneas del código y los mensajes de cada etapa.
+- `dcLoad(spec, entrada)` arma el árbol y genera los pasos según el modo: en **Confiar** solo se recorre la llamada principal; en **Rastrear** se recorren todas en orden de ejecución.
+- Cada paso indica la etapa (DIVIDE, RESUELVE, COMBINA o caso base), la línea de código resaltada y un mensaje.
+- `dcRender` dibuja las llamadas como nubes y `dcDrawLinks` dibuja encima, en SVG, las flechas que las conectan.
 
-El objeto `Player` solo avanza o retrocede por el arreglo de pasos. Por eso se puede ir hacia atrás y moverse con la barra sin volver a ejecutar el algoritmo.
+Como los pasos se guardan, se puede ir hacia atrás y moverse con la barra sin volver a ejecutar el algoritmo. Las llamadas que el usuario abre o cierra con un clic se vuelven a aplicar en cada paso.
 
 ### Ejecución segura del código del usuario
 
@@ -189,16 +235,20 @@ El objeto `Player` solo avanza o retrocede por el arreglo de pasos. Por eso se p
 3. Si no responde en 3 segundos, el Worker se termina y se avisa de un posible bucle infinito.
 4. Cada resultado se compara con el esperado. Los esperados se calculan con soluciones de referencia (`refAplanar` y `refParentesis`).
 
+### Ejercicios interactivos
+
+Los ejercicios con `type: "interactive"` no usan el editor: la pestaña de práctica muestra la actividad del ejercicio, que se monta con `activity.mount(contenedor, api)`. Cada actividad calcula internamente la solución óptima con programación dinámica para validar las decisiones del usuario, y cuando se completa llama a `api.solved()` para marcar el ejercicio como resuelto.
+
 ---
 
 ## Cómo agregar un ejercicio nuevo
 
-Basta con agregar un objeto al arreglo `EXERCISES` en `script.js`. La interfaz (tarjeta, pestañas, editor y pruebas) se genera sola.
+Basta con agregar un objeto al arreglo `EXERCISES`. La interfaz (tarjeta, pestañas, editor y pruebas) se genera sola.
 
 ```js
 {
   id: "mi-ejercicio",            // se usa en la URL: #/ejercicio/mi-ejercicio
-  num: 3,
+  num: 5,
   title: "Título",
   subtitle: "Técnica",
   tags: [{ text: "Programación dinámica" }, { text: "Media", cls: "medium" }],
@@ -207,7 +257,7 @@ Basta con agregar un objeto al arreglo `EXERCISES` en `script.js`. La interfaz (
   forbidFlat: false,
 
   lesson: () => `...HTML de la lección...`,
-  viz: { engine, inputHTML, bind(root, run), read() },   // visualizador
+  viz: { spec, inputHTML, bind(root, run), read() },   // visualizador
   statement: `...HTML del enunciado...`,
   starter: `function nombreDeLaFuncion(x) {\n\n}`,
   solution: `...solución de referencia...`,
@@ -220,7 +270,9 @@ Basta con agregar un objeto al arreglo `EXERCISES` en `script.js`. La interfaz (
 }
 ```
 
-El motor de visualización (`engine`) debe implementar `buildSteps`, `setup` y `render` (ver `FlattenViz` y `ParenViz` como ejemplo).
+La especificación del visualizador (`spec`) sigue el formato de `FlattenSpec` y `ParenSpec`.
+
+Para un ejercicio **interactivo** basta con `id`, `num`, `type: "interactive"`, `title`, `subtitle`, `tags`, `summary`, `lesson` y `activity`, un objeto con el método `mount(contenedor, api)` (ver `Vault` y `Cats` en `actividades.js`).
 
 ---
 
@@ -228,8 +280,8 @@ El motor de visualización (`engine`) debe implementar `buildSteps`, `setup` y `
 
 Ideas para las siguientes etapas:
 
-- [ ] Ejercicios de **programación dinámica** clásica (Fibonacci con memoización, escaleras, mochila, subsecuencia común más larga), con visualización de la **tabla de PD** llenándose celda por celda.
-- [ ] Comparar "recursión ingenua" contra "recursión con memoización" (cantidad de llamadas).
+- [ ] Más ejercicios de **programación dinámica** clásica (Fibonacci con memoización, escaleras, subsecuencia común más larga), con visualización de la **tabla de PD** llenándose celda por celda.
+- [ ] Comparar "recursión ingenua" contra "recursión con memoización" en los ejercicios de código (cantidad de llamadas).
 - [ ] Editor con resaltado de sintaxis en vivo.
 - [ ] Más idiomas para las soluciones (por ejemplo, Python).
 - [ ] Modo oscuro.
@@ -244,5 +296,6 @@ Ideas para las siguientes etapas:
 
 - HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks ni librerías.
 - Web Workers para ejecutar el código del usuario de forma aislada.
-- SVG para dibujar el árbol de backtracking.
+- SVG para dibujar el diagrama de la plantilla, las flechas del visualizador y los rayos de reutilización.
+- Arrastrar y soltar (*drag and drop*) de HTML5 para las actividades interactivas.
 - `localStorage` para guardar el progreso.
