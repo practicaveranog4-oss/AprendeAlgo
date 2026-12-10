@@ -1,416 +1,559 @@
 /* =========================================================
    AprendeAlgo — Ejercicios interactivos (sin código)
    ---------------------------------------------------------
-   El usuario no escribe código: manipula objetos en pantalla.
-   3. La Bóveda de la Mochila  (PD, subestructura óptima, memoización)
-   4. ¡Alimenta a los Gatos!   (subestructura óptima y recurrencia)
+   El usuario no escribe código: juega, y el juego lo guía a
+   DEDUCIR la subestructura óptima y la función de recurrencia.
 
-   Se cargan después de script.js y se agregan a EXERCISES.
+   Las dos actividades siguen las mismas tres etapas:
+     A. Jugar el problema completo.
+     B. Descubrir la subestructura: pensar en el primer elemento,
+        separar en dos casos y JUGAR cada subproblema.
+     C. Armar la recurrencia con bloques magnéticos.
+
+   3. La Bóveda de la Mochila
+   4. ¡Alimenta a los Gatos!
    ========================================================= */
 
 /* ===================== UTILIDADES COMPARTIDAS ===================== */
 
-/** Rayo de energía entre dos elementos: un resultado guardado se reutiliza en O(1). */
-function energyRay(fromEl, toEl, label = "⚡ O(1)") {
-  if (!fromEl || !toEl) return;
-  const a = fromEl.getBoundingClientRect();
-  const b = toEl.getBoundingClientRect();
-  const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2;
-  const x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
-  const id = `rayg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("class", "ray-layer");
-  svg.innerHTML = `
-    <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
-      <stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
-    <circle cx="${x1}" cy="${y1}" r="16" class="ray-burst"/>
-    <path d="M${x1},${y1} L${x2},${y2}" class="ray-line" stroke="url(#${id})"/>
-    <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 10}" class="ray-lbl">${label}</text>`;
-  document.body.appendChild(svg);
-  setTimeout(() => svg.remove(), 1400);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let actUid = 0;
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/**
+ * Pasos guiados: preguntas y mini-juegos, uno tras otro.
+ * Cada paso: { q, options: [{ t, ok, why }] } o { q, game(box, done) } o { q, next: "texto del botón" }.
+ */
+class Guide {
+  constructor(el, steps, onDone) {
+    this.el = el;
+    this.steps = steps;
+    this.onDone = onDone;
+    el.innerHTML = "";
+    this.show(0);
+  }
+
+  show(k) {
+    const st = this.steps[k];
+    const card = document.createElement("div");
+    card.className = "guide-step";
+    card.innerHTML = `
+      <div class="guide-num">${k + 1}</div>
+      <div class="guide-body">
+        <div class="guide-q">${st.q}</div>
+        ${st.options ? `<div class="guide-opts">${st.options.map((o, i) => `<button class="quiz-opt" data-o="${i}">${o.t}</button>`).join("")}</div>` : ""}
+        ${st.game ? `<div class="guide-game"></div>` : ""}
+        ${st.next ? `<button class="btn secondary small guide-next">${st.next}</button>` : ""}
+        <div class="act-msg guide-fb"></div>
+      </div>`;
+    this.el.appendChild(card);
+    const fb = card.querySelector(".guide-fb");
+
+    const advance = (html) => {
+      if (card.classList.contains("solved")) return;
+      card.classList.add("solved");
+      if (html) { fb.className = "act-msg guide-fb good"; fb.innerHTML = html; }
+      card.querySelectorAll(".guide-opts button, .guide-next").forEach((b) => { b.disabled = true; });
+      setTimeout(() => (k + 1 < this.steps.length ? this.show(k + 1) : this.onDone()), 650);
+    };
+
+    if (st.options) {
+      card.querySelector(".guide-opts").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-o]");
+        if (!b || card.classList.contains("solved")) return;
+        const o = st.options[+b.dataset.o];
+        card.querySelectorAll("[data-o]").forEach((x) => x.classList.remove("wrong"));
+        if (o.ok) { b.classList.add("right"); advance(`🎉 ${o.why}`); }
+        else { b.classList.add("wrong"); fb.className = "act-msg guide-fb bad"; fb.innerHTML = `🤔 ${o.why}`; }
+      });
+    }
+    if (st.next) card.querySelector(".guide-next").addEventListener("click", () => advance(st.after || ""));
+    if (st.game) st.game(card.querySelector(".guide-game"), advance);
+    if (k > 0) setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Ensamblador magnético: se arrastran (o se hace clic y se colocan) bloques en las ranuras de una ecuación.
+ * o: { lines: [html con {a}, {b}, {base}], blocks: [{ id, txt, kind: "term"|"base", ok }],
+ *      good: { id: html }, wrong: async (blk, asm) => html, onDone: async (asm) }
+ */
+class Assembler {
+  constructor(el, o) {
+    this.el = el;
+    this.o = o;
+    this.uid = ++actUid;
+    this.slots = { a: null, b: null, base: null };
+    this.sel = null;
+    this.wrongSlot = null;
+    this.busy = false;
+    this.done = false;
+    el.innerHTML = `<div class="eq-box"></div><div class="palette"></div><div class="act-msg asm-msg"></div><div class="asm-extra"></div>`;
+    this.extra = el.querySelector(".asm-extra");
+
+    el.addEventListener("click", (e) => {
+      const blk = e.target.closest("[data-blk]");
+      if (blk && !blk.classList.contains("used")) {
+        this.sel = this.sel === blk.dataset.blk ? null : blk.dataset.blk;
+        this.render();
+        return;
+      }
+      const slot = e.target.closest("[data-slot]");
+      if (slot && this.sel) this.drop(this.sel, slot.dataset.slot);
+    });
+    el.addEventListener("dragstart", (e) => {
+      const b = e.target.closest("[data-blk]");
+      if (b) e.dataTransfer.setData("text/plain", `asm${this.uid}:${b.dataset.blk}`);
+    });
+    el.addEventListener("dragover", (e) => {
+      const s = e.target.closest("[data-slot]");
+      if (s && !s.classList.contains("locked")) { e.preventDefault(); s.classList.add("over"); }
+    });
+    el.addEventListener("dragleave", (e) => {
+      const s = e.target.closest("[data-slot]");
+      if (s) s.classList.remove("over");
+    });
+    el.addEventListener("drop", (e) => {
+      const s = e.target.closest("[data-slot]");
+      if (!s) return;
+      e.preventDefault();
+      s.classList.remove("over");
+      const [who, id] = e.dataTransfer.getData("text/plain").split(":");
+      if (who === `asm${this.uid}` && id) this.drop(id, s.dataset.slot);
+    });
+
+    this.render();
+    this.say(o.intro || "🧲 Los bloques correctos se quedan pegados; si uno es incorrecto, verás qué pasa al usarlo.");
+  }
+
+  render() {
+    const used = new Set(Object.values(this.slots).filter(Boolean));
+    const slotHTML = (name, label) => {
+      const blk = this.slots[name] && this.o.blocks.find((b) => b.id === this.slots[name]);
+      const st = !blk ? "" : this.wrongSlot === name ? "wrong" : "locked";
+      return `<span class="eq-slot ${name === "base" ? "base" : "term"} ${st} ${this.sel && !blk ? "ready" : ""}" data-slot="${name}">${blk ? blk.txt : label}</span>`;
+    };
+    this.el.querySelector(".eq-box").innerHTML = this.o.lines.map((l, i) => `<div class="eq-line ${i ? "base" : ""}">${l
+      .replace("{a}", slotHTML("a", "ranura 1")).replace("{b}", slotHTML("b", "ranura 2")).replace("{base}", slotHTML("base", "ranura"))}</div>`).join("");
+    this.el.querySelector(".palette").innerHTML = this.o.blocks.map((b) =>
+      `<span class="blk ${b.kind} ${used.has(b.id) ? "used" : ""} ${this.sel === b.id ? "sel" : ""}" draggable="${!used.has(b.id)}" data-blk="${b.id}">${b.txt}</span>`).join("");
+  }
+
+  say(html, kind = "") {
+    const m = this.el.querySelector(".asm-msg");
+    m.className = `act-msg asm-msg ${kind}`;
+    m.innerHTML = html;
+  }
+
+  async drop(id, slot) {
+    if (this.busy || this.done) return;
+    const blk = this.o.blocks.find((b) => b.id === id);
+    this.sel = null;
+    if (!blk || this.slots[slot]) { this.render(); return; }
+    const want = slot === "base" ? "base" : "term";
+    if (blk.kind !== want) {
+      this.render();
+      this.say(want === "base"
+        ? "🧲 No encaja: el caso base no depende de otros subproblemas, necesita un <b>número</b>."
+        : "🧲 No encaja: ese bloque es un valor para el <b>caso base</b>.", "bad");
+      return;
+    }
+    if (blk.ok) {
+      this.slots[slot] = id;
+      this.render();
+      this.say(this.o.good[id], "good");
+      if (this.slots.a && this.slots.b && this.slots.base) {
+        this.done = true;
+        await this.o.onDone(this);
+      }
+      return;
+    }
+    // Pieza incorrecta: se pega en rojo, se muestra qué pasaría y vuelve a la paleta
+    this.busy = true;
+    this.slots[slot] = id;
+    this.wrongSlot = slot;
+    this.render();
+    const msg = await this.o.wrong(blk, this);
+    this.slots[slot] = null;
+    this.wrongSlot = null;
+    this.render();
+    this.say(`${msg}<br>↩️ La pieza volvió a la paleta: prueba con otra.`, "bad");
+    this.busy = false;
+  }
+}
 
 /* =====================================================================
    EJERCICIO 3 · LA BÓVEDA DE LA MOCHILA
-   V(c, i) = max( V(c − wᵢ, i+1) + vᵢ ,  V(c, i+1) )      V(c, n+1) = 0
    ===================================================================== */
 
-const VAULT_ITEMS = [
+const BP_ITEMS = [
   { emoji: "🏺", name: "Ánfora", w: 4, v: 10 },
   { emoji: "🗿", name: "Estatua", w: 12, v: 4 },
   { emoji: "📜", name: "Pergamino", w: 2, v: 2 },
-  { emoji: "💍", name: "Anillo", w: 2, v: 3 },
-  { emoji: "🧭", name: "Brújula", w: 3, v: 5 },
   { emoji: "👑", name: "Corona", w: 5, v: 9 },
+  { emoji: "🧭", name: "Brújula", w: 3, v: 5 },
 ];
-const VAULT_CAPACITY = 11;
+const BP_CAP = 11;
 
-const Vault = {
-  items: VAULT_ITEMS,
-  C: VAULT_CAPACITY,
-  get n() { return this.items.length; },
+/** Mejor valor (y qué objetos) con capacidad c usando los objetos from…n. */
+function bpBest(c, from) {
+  let best = { val: 0, set: [] };
+  const n = BP_ITEMS.length;
+  const go = (i, cap, val, set) => {
+    if (i > n) { if (val > best.val) best = { val, set: [...set] }; return; }
+    const it = BP_ITEMS[i - 1];
+    if (it.w <= cap) go(i + 1, cap - it.w, val + it.v, [...set, i]);
+    go(i + 1, cap, val, set);
+  };
+  go(from, c, 0, []);
+  return best;
+}
 
+const bpList = (from) => BP_ITEMS.slice(from - 1).map((it) => it.emoji).join(" ");
+
+/** Mini-juego: meter reliquias en una mochila (arrastrando o con clic). */
+class Pack {
+  constructor(el, o) {
+    this.el = el;
+    this.o = { from: 1, ...o };
+    this.uid = ++actUid;
+    this.inside = [];
+    this.done = false;
+    el.innerHTML = `
+      <div class="pk">
+        <div class="pk-shelf" data-zone="shelf"><div class="pk-zone-lbl">🗄️ Estante: arrastra las reliquias a la mochila</div><div class="pk-items"></div></div>
+        <div class="pk-bag" data-zone="bag">
+          <div class="pk-zone-lbl">🎒 Mochila de <b>${o.cap} kg</b></div>
+          <div class="pk-items"></div>
+          <div class="ks-meter"><div></div></div>
+          <div class="pk-status"></div>
+        </div>
+      </div>
+      ${o.hint ? `<button class="btn ghost small pk-hint">💡 Pista</button>` : ""}
+      <div class="act-msg pk-msg"></div>`;
+
+    el.addEventListener("click", (e) => {
+      if (e.target.closest(".pk-hint")) { this.hint(); return; }
+      const it = e.target.closest("[data-pk]");
+      if (!it || this.done) return;
+      const idx = +it.dataset.pk;
+      this.inside.includes(idx) ? this.remove(idx) : this.add(idx);
+    });
+    el.addEventListener("dragstart", (e) => {
+      const it = e.target.closest("[data-pk]");
+      if (it) e.dataTransfer.setData("text/plain", `pk${this.uid}:${it.dataset.pk}`);
+    });
+    el.addEventListener("dragover", (e) => {
+      const z = e.target.closest("[data-zone]");
+      if (z && !this.done) { e.preventDefault(); z.classList.add("over"); }
+    });
+    el.addEventListener("dragleave", (e) => {
+      const z = e.target.closest("[data-zone]");
+      if (z && !z.contains(e.relatedTarget)) z.classList.remove("over");
+    });
+    el.addEventListener("drop", (e) => {
+      const z = e.target.closest("[data-zone]");
+      if (!z) return;
+      e.preventDefault();
+      z.classList.remove("over");
+      const [who, idx] = e.dataTransfer.getData("text/plain").split(":");
+      if (who !== `pk${this.uid}` || this.done) return;
+      if (z.dataset.zone === "bag" && !this.inside.includes(+idx)) this.add(+idx);
+      if (z.dataset.zone === "shelf" && this.inside.includes(+idx)) this.remove(+idx);
+    });
+
+    this.render();
+    this.say(o.intro || `Meta: conseguir <b>$${o.goal}</b> sin pasarte de ${o.cap} kg.`);
+  }
+
+  get weight() { return this.inside.reduce((t, i) => t + BP_ITEMS[i - 1].w, 0); }
+  get value() { return this.inside.reduce((t, i) => t + BP_ITEMS[i - 1].v, 0); }
+
+  itemHTML(i) {
+    const it = BP_ITEMS[i - 1];
+    return `<div class="pk-item" draggable="${!this.done}" data-pk="${i}" title="${it.name}">
+      <span class="pk-emoji">${it.emoji}</span><span class="pk-name">${it.name}</span><span class="pk-wv">${it.w} kg · $${it.v}</span></div>`;
+  }
+
+  render() {
+    const shelf = [];
+    for (let i = this.o.from; i <= BP_ITEMS.length; i++) if (!this.inside.includes(i)) shelf.push(i);
+    const [sh, bag] = this.el.querySelectorAll(".pk-items");
+    sh.innerHTML = shelf.map((i) => this.itemHTML(i)).join("") || `<i class="muted">vacío</i>`;
+    bag.innerHTML = this.inside.map((i) => this.itemHTML(i)).join("") || `<i class="muted">vacía: suelta aquí las reliquias</i>`;
+    this.el.querySelector(".ks-meter > div").style.width = `${(this.weight / this.o.cap) * 100}%`;
+    this.el.querySelector(".pk-status").innerHTML = `⚖️ <b>${this.weight}</b> / ${this.o.cap} kg · 💰 <b>$${this.value}</b> · ⭐ Meta: $${this.o.goal}`;
+    this.el.querySelector(".pk").classList.toggle("done", this.done);
+  }
+
+  say(html, kind = "") {
+    const m = this.el.querySelector(".pk-msg");
+    m.className = `act-msg pk-msg ${kind}`;
+    m.innerHTML = html;
+  }
+
+  add(i) {
+    const it = BP_ITEMS[i - 1];
+    const free = this.o.cap - this.weight;
+    if (it.w > free) {
+      const el = this.el.querySelector(`[data-pk="${i}"]`);
+      if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+      this.say(`🙅 ${it.emoji} <b>no cabe</b>: pesa ${it.w} kg y ${free === 0 ? "la mochila está llena" : `solo quedan ${plural(free, "kilo libre", "kilos libres")}`}.${this.inside.length ? " Saca algo si quieres hacerle espacio." : ""}`, "bad");
+      return;
+    }
+    this.inside.push(i);
+    this.render();
+    this.after(`Metiste ${it.emoji} ${it.name} (${it.w} kg, $${it.v}).`);
+  }
+
+  remove(i) {
+    const it = BP_ITEMS[i - 1];
+    this.inside = this.inside.filter((x) => x !== i);
+    this.render();
+    this.after(`Sacaste ${it.emoji} ${it.name}: se liberan ${it.w} kg.`);
+  }
+
+  after(prefix) {
+    const free = this.o.cap - this.weight;
+    if (this.value === this.o.goal) {
+      this.done = true;
+      this.render();
+      this.say(`${prefix} 💰 <b>$${this.value}</b> con ${this.weight} kg: ⭐ ¡es el mayor valor posible!`, "good");
+      this.o.onGoal(this);
+      return;
+    }
+    let m = `${prefix} Llevas ${this.weight} kg y <b>$${this.value}</b>; quedan ${plural(free, "kilo libre", "kilos libres")}.`;
+    const fits = [];
+    for (let i = this.o.from; i <= BP_ITEMS.length; i++) if (!this.inside.includes(i) && BP_ITEMS[i - 1].w <= free) fits.push(i);
+    if (!fits.length && this.inside.length) m += ` Ya no cabe nada más, pero se puede llegar a <b>$${this.o.goal}</b>: saca algo y prueba otra combinación.`;
+    this.say(m);
+  }
+
+  hint() {
+    if (this.done) return;
+    const best = bpBest(this.o.cap, this.o.from).set;
+    const wrong = this.inside.find((i) => !best.includes(i));
+    if (wrong) { this.say(`💡 Prueba a sacar ${BP_ITEMS[wrong - 1].emoji}: ocupa espacio que otras reliquias aprovechan mejor.`); return; }
+    const miss = best.find((i) => !this.inside.includes(i));
+    if (miss) this.say(`💡 Prueba a meter ${BP_ITEMS[miss - 1].emoji} ${BP_ITEMS[miss - 1].name}.`);
+  }
+}
+
+/** Ejecuta una versión (posiblemente equivocada) de la recurrencia y reconstruye qué objetos mete. */
+function bpSimulate(terms, base) {
+  const n = BP_ITEMS.length;
+  const memo = new Map();
+  const F = (c, i) => {
+    if (i > n) return { val: base, take: [] };
+    const k = `${c},${i}`;
+    if (memo.has(k)) return memo.get(k);
+    const it = BP_ITEMS[i - 1];
+    let best = null;
+    for (const t of terms) {
+      let r = null;
+      if (t === "skip") { const s = F(c, i + 1); r = { val: s.val, take: s.take }; }
+      else if (it.w <= c) {
+        if (t === "take") { const s = F(c - it.w, i + 1); r = { val: s.val + it.v, take: [i, ...s.take] }; }
+        if (t === "nosub") { const s = F(c, i + 1); r = { val: s.val + it.v, take: [i, ...s.take] }; }
+        if (t === "same") { const s = F(c - it.w, i); r = { val: s.val + it.v, take: [i, ...s.take] }; }
+        if (t === "noval") { const s = F(c - it.w, i + 1); r = { val: s.val, take: [i, ...s.take] }; }
+        if (t === "single") r = { val: it.v, take: [i] };
+      }
+      if (r && (!best || r.val > best.val)) best = r;
+    }
+    best = best || { val: base, take: [] };
+    memo.set(k, best);
+    return best;
+  };
+  return F(BP_CAP, 1);
+}
+
+const BP_BLOCKS = [
+  { id: "nosub", txt: "V(c, i+1) + vᵢ", kind: "term" },
+  { id: "skip", txt: "V(c, i+1)", kind: "term", ok: true },
+  { id: "b1", txt: "1", kind: "base" },
+  { id: "same", txt: "V(c − wᵢ, i) + vᵢ", kind: "term" },
+  { id: "take", txt: "V(c − wᵢ, i+1) + vᵢ", kind: "term", ok: true },
+  { id: "b0", txt: "0", kind: "base", ok: true },
+  { id: "single", txt: "vᵢ", kind: "term" },
+  { id: "noval", txt: "V(c − wᵢ, i+1)", kind: "term" },
+  { id: "bv", txt: "vₙ", kind: "base" },
+];
+
+const Backpack = {
   mount(host, api) {
     this.host = host;
     this.api = api;
-    this.reset();
+    this.load();
   },
 
-  reset() {
-    this.c = this.C;
-    this.i = 1;
-    this.taken = [];
-    this.skipped = [];
-    this.memo = new Map();
-    this.path = new Set();
-    this.fresh = [];
-    this.reuses = 0;
-    this.mistakes = 0;
-    this.phase = "pick"; // pick → mirror → (pick …) → done
-    this.mirror = null;
-    this.naiveCalls = this.countNaive(this.C, 1);
-    // Cada reinicio crea un contenedor nuevo: así los eventos no se acumulan
-    this.host.innerHTML = `<div class="act act-vault">${this.layout()}</div>`;
-    this.root = this.host.firstElementChild;
-    this.bind();
-    this.render();
-    this.say(`Estado inicial <b>(c, i) = (${this.C}, 1)</b>: la mochila está vacía y aguanta ${this.C} kg. 👉 Haz clic en el objeto que brilla en la cinta para decidir qué hacer con él.`);
-  },
-
-  key: (c, i) => `${c},${i}`,
-
-  /* --- Programación dinámica con memoria --- */
-
-  solve(c, i) {
-    const k = this.key(c, i);
-    if (this.memo.has(k)) { this.reuses++; return this.memo.get(k); }
-    let val;
-    if (i > this.n) val = 0; // caso base: no quedan objetos
-    else {
-      const it = this.items[i - 1];
-      const skip = this.solve(c, i + 1);
-      const take = it.w <= c ? this.solve(c - it.w, i + 1) + it.v : -Infinity;
-      val = Math.max(skip, take);
-    }
-    this.memo.set(k, val);
-    this.fresh.push(k);
-    return val;
-  },
-
-  /** Valor de un subproblema para una caja fuerte: de la matriz (⚡) o resolviéndolo una vez. */
-  need(c, i) {
-    const k = this.key(c, i);
-    if (this.memo.has(k)) { this.reuses++; return { c, i, val: this.memo.get(k), reused: true, created: 0 }; }
-    const before = this.memo.size;
-    const val = this.solve(c, i);
-    return { c, i, val, reused: false, created: this.memo.size - before };
-  },
-
-  /** Llamadas que haría la recursión sin memoria (para comparar). */
-  countNaive(c, i) {
-    if (i > this.n) return 1;
-    const it = this.items[i - 1];
-    return 1 + this.countNaive(c, i + 1) + (it.w <= c ? this.countNaive(c - it.w, i + 1) : 0);
-  },
-
-  /* --- Estructura --- */
-
-  layout() {
-    return `
-      <div class="act-head card">
-        <div>
-          <h3>🏛️ La Bóveda de la Mochila</h3>
-          <p>Elige qué reliquias llevar sin pasar de <b>${this.C} kg</b> y consiguiendo el <b>mayor valor</b>.
-          En cada objeto la pantalla se divide en dos <b>mochilas fantasma</b>: incluirlo u omitirlo.
-          Arrastra al <b>pedestal</b> la que gana más.</p>
-        </div>
-        <div class="ks-formula" id="ks-formula"></div>
-      </div>
-
-      <div class="ks-grid">
-        <div class="ks-left">
-          <div class="card ks-belt-card">
-            <h4>🛤️ Cinta transportadora de reliquias</h4>
-            <div class="ks-belt" id="ks-belt"></div>
+  load() {
+    const goal = bpBest(BP_CAP, 1).val;
+    this.host.innerHTML = `
+      <div class="act act-bp">
+        <div class="act-head card">
+          <div>
+            <h3>🏛️ La Bóveda de la Mochila</h3>
+            <p><b>Etapa A:</b> llena la mochila jugando. <b>Etapa B:</b> descubre cómo se divide el problema.
+            <b>Etapa C:</b> arma la función de recurrencia con bloques.</p>
           </div>
-
-          <div class="ks-stage">
-            <div class="ks-ghost-slot" id="ks-take-slot"></div>
-            <div class="ks-center">
-              <div class="ks-pedestal" id="ks-pedestal"></div>
-              <div class="ks-tray" id="ks-tray"></div>
-            </div>
-            <div class="ks-ghost-slot" id="ks-skip-slot"></div>
-          </div>
-
-          <div class="act-msg" id="ks-msg"></div>
         </div>
-
-        <aside class="card ks-matrix-card">
-          <h4>🧮 Matriz de estados V(c, i)</h4>
-          <p class="muted small">Cada celda guarda el mejor valor con <b>c</b> kg libres usando los objetos <b>i…${this.n}</b>. Se calcula <b>una sola vez</b>.</p>
-          <div class="ks-matrix-wrap"><table class="ks-matrix" id="ks-matrix"></table></div>
-          <div class="ks-stats" id="ks-stats"></div>
-          <button class="btn ghost small" id="ks-restart">↺ Reiniciar la bóveda</button>
-        </aside>
+        <section class="card">
+          <h3>Etapa A · Llena la mochila</h3>
+          <p class="muted">Arrastra las reliquias a la mochila (o haz clic en ellas). Para sacar una, arrástrala de vuelta al estante o haz clic en ella.</p>
+          <div id="bp-a"></div>
+        </section>
+        <section class="card locked" id="bp-b">
+          <h3>Etapa B · Descubre la subestructura 🔒</h3>
+          <div class="bp-body"><p class="muted">Se desbloquea cuando consigas $${goal} en la Etapa A.</p></div>
+        </section>
+        <section class="card locked" id="bp-c">
+          <h3>Etapa C · Arma la función de recurrencia 🔒</h3>
+          <div class="bp-body"><p class="muted">Se desbloquea al terminar la Etapa B.</p></div>
+        </section>
       </div>`;
-  },
-
-  bind() {
-    const r = this.root;
-    $("#ks-belt", r).addEventListener("click", (e) => {
-      const b = e.target.closest("[data-item]");
-      if (b && !b.disabled) this.openMirror();
-    });
-    r.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-pick]");
-      if (b) this.choose(b.dataset.pick);
-    });
-    $("#ks-restart", r).addEventListener("click", () => this.reset());
-
-    // Arrastrar una mochila fantasma al pedestal
-    r.addEventListener("dragstart", (e) => {
-      const g = e.target.closest("[data-side]");
-      if (!g) return;
-      e.dataTransfer.setData("text/plain", g.dataset.side);
-      e.dataTransfer.effectAllowed = "move";
-      g.classList.add("dragging");
-    });
-    r.addEventListener("dragend", (e) => {
-      const g = e.target.closest("[data-side]");
-      if (g) g.classList.remove("dragging");
-    });
-    const ped = $("#ks-pedestal", r);
-    ped.addEventListener("dragover", (e) => {
-      if (this.phase !== "mirror") return;
-      e.preventDefault();
-      ped.classList.add("over");
-    });
-    ped.addEventListener("dragleave", () => ped.classList.remove("over"));
-    ped.addEventListener("drop", (e) => {
-      e.preventDefault();
-      ped.classList.remove("over");
-      const side = e.dataTransfer.getData("text/plain");
-      if (side) this.choose(side);
+    this.root = this.host.firstElementChild;
+    new Pack($("#bp-a", this.root), {
+      cap: BP_CAP, goal, hint: true,
+      intro: `Tienes una mochila que aguanta <b>${BP_CAP} kg</b>. ⭐ Meta: llevar reliquias por <b>$${goal}</b>, el mayor valor posible.`,
+      onGoal: () => setTimeout(() => this.unlock("b"), 900),
     });
   },
 
-  say(html, kind = "") {
-    const m = $("#ks-msg", this.root);
-    m.className = `act-msg ${kind}`;
-    m.innerHTML = html;
+  unlock(which) {
+    const sec = $(`#bp-${which}`, this.root);
+    sec.classList.remove("locked");
+    $("h3", sec).textContent = $("h3", sec).textContent.replace(" 🔒", "");
+    const body = $(".bp-body", sec);
+    if (which === "b") new Guide(body, this.steps(), () => this.unlock("c"));
+    else this.assembler(body);
+    setTimeout(() => sec.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
   },
 
-  /* --- Acciones --- */
-
-  openMirror() {
-    if (this.phase !== "pick") return;
-    const it = this.items[this.i - 1];
-    const fits = it.w <= this.c;
-    this.fresh = [];
-    const take = fits ? this.need(this.c - it.w, this.i + 1) : null;
-    const skip = this.need(this.c, this.i + 1);
-    const takeTotal = fits ? take.val + it.v : -Infinity;
-    this.mirror = { it, fits, take, skip, takeTotal, best: Math.max(takeTotal, skip.val) };
-    this.phase = "mirror";
-    this.render();
-
-    // Rayos desde la matriz hacia las cajas fuertes que ya estaban resueltas
-    const boxes = [take, skip].filter(Boolean);
-    boxes.forEach((b, k) => {
-      if (!b.reused) return;
-      setTimeout(() => energyRay(this.cell(b.c, b.i), $(`#ks-safe-${b === take ? "take" : "skip"}`, this.root)), 250 + k * 380);
-    });
-
-    const created = boxes.reduce((t, b) => t + b.created, 0);
-    const reusedN = boxes.filter((b) => b.reused).length;
-    let m = `Decides sobre ${it.emoji} <b>${it.name}</b> (${it.w} kg, $${it.v}). El problema se divide en dos subproblemas más pequeños: `;
-    m += fits
-      ? `<b>incluirlo</b> deja ${this.c - it.w} kg para los objetos ${this.i + 1}…${this.n}; `
-      : `<b>incluirlo es imposible</b> (pesa ${it.w} kg y quedan ${this.c} kg); `;
-    m += `<b>omitirlo</b> deja ${this.c} kg. `;
-    if (created) m += `🧮 Para sellar las cajas fuertes se resolvieron <b>${created}</b> estados nuevos (cada uno una sola vez). `;
-    if (reusedN) m += `⚡ ${reusedN === 1 ? "Una caja se abrió" : "Las dos cajas se abrieron"} al instante desde la matriz. `;
-    m += `👉 Arrastra al pedestal la mochila que gana más.`;
-    this.say(m);
+  /** Preguntas y mini-juegos que llevan a la recurrencia, usando el primer objeto. */
+  steps() {
+    const it = BP_ITEMS[0], C = BP_CAP, e = `${it.emoji} ${it.name}`;
+    const rest = bpList(2);
+    const skip = bpBest(C, 2).val, take = bpBest(C - it.w, 2).val;
+    const best = Math.max(skip, take + it.v);
+    return [
+      {
+        q: `Piensa solo en el <b>primer objeto</b>, ${e} (${it.w} kg, $${it.v}). En la mejor mochila posible, ¿qué puede pasar con él?`,
+        options: [
+          { t: "Que vaya en la mochila o que no vaya: solo hay dos casos", ok: true, why: "Exacto. No sabemos cuál conviene, así que vamos a revisar los dos casos." },
+          { t: "Siempre va, porque es el que más vale", why: "No siempre: un objeto valioso puede quitarle espacio a una combinación mejor. Hay que revisar los dos casos." },
+          { t: "Depende del orden en que metas los objetos", why: "El orden no cambia el resultado: solo importa qué objetos terminan dentro." },
+        ],
+      },
+      {
+        q: `<b>Caso 1:</b> ${it.emoji} <b>no va</b> en la mochila. ¿Qué problema queda por resolver?`,
+        options: [
+          { t: `Llenar la misma mochila de ${C} kg con los objetos que quedan: ${rest}`, ok: true, why: "Sí: es el mismo problema, pero con un objeto menos." },
+          { t: `Llenar una mochila de ${C - it.w} kg con los objetos que quedan`, why: `Si ${it.emoji} no va, no ocupa espacio: siguen libres los ${C} kg.` },
+          { t: "Ya no queda nada por decidir", why: "Todavía hay que decidir qué hacer con los demás objetos." },
+        ],
+      },
+      {
+        q: `Juega ese subproblema: llena una mochila de <b>${C} kg</b> usando solo ${rest}.`,
+        game: (box, done) => new Pack(box, { cap: C, from: 2, goal: skip, onGoal: () => done(`Sin ${it.emoji}, lo mejor es <b>$${skip}</b>.`) }),
+      },
+      {
+        q: `<b>Caso 2:</b> ${it.emoji} <b>sí va</b> en la mochila. ¿Qué problema queda por resolver?`,
+        options: [
+          { t: `Llenar una mochila de ${C} − ${it.w} = ${C - it.w} kg con los objetos que quedan, y sumar los $${it.v} de ${it.emoji}`, ok: true, why: `Sí: ${it.emoji} ya ocupa ${it.w} kg, así que para el resto quedan ${C - it.w} kg.` },
+          { t: `Llenar la mochila de ${C} kg con los objetos que quedan, y sumar $${it.v}`, why: `Así olvidas que ${it.emoji} ya ocupa ${it.w} kg: la mochila terminaría pesando más de ${C} kg.` },
+          { t: `Llenar ${C - it.w} kg con todos los objetos, incluido ${it.emoji}`, why: `${it.emoji} ya está dentro: si sigue disponible, podrías meterlo dos veces.` },
+        ],
+      },
+      {
+        q: `Juega ese subproblema: llena una mochila de <b>${C - it.w} kg</b> usando solo ${rest}.`,
+        game: (box, done) => new Pack(box, { cap: C - it.w, from: 2, goal: take, onGoal: () => done(`Con ${C - it.w} kg lo mejor es <b>$${take}</b>. Sumando ${it.emoji}: $${take} + $${it.v} = <b>$${take + it.v}</b>.`) }),
+      },
+      {
+        q: `Ya resolviste los dos casos. ¿Cuál es el mayor valor para la mochila completa de ${C} kg?`,
+        options: [
+          { t: `El mejor de los dos casos: max( $${skip} , $${take} + $${it.v} ) = $${best}`, ok: true, why: `¡Eso es! Coincide con lo que lograste en la Etapa A. La mejor mochila se arma con la mejor solución de uno de sus dos subproblemas: eso es la <b>subestructura óptima</b>.` },
+          { t: `La suma de los dos casos: $${skip} + $${take} + $${it.v}`, why: "Los dos casos no pueden pasar a la vez: o el objeto va o no va. Hay que elegir uno." },
+          { t: `Siempre el caso en que ${it.emoji} va: $${take} + $${it.v}`, why: "Aquí ese caso ganó, pero con otros objetos puede ganar el otro: siempre hay que comparar ambos." },
+        ],
+      },
+      {
+        q: `Esto sirve para <b>cualquier</b> objeto i y cualquier capacidad c. Llamemos <b>V(c, i)</b> al mayor valor con <b>c</b> kg libres usando los objetos i, i+1, …, n.
+          ¿Cómo se escribe el <b>Caso 1</b> (el objeto i no va)?`,
+        options: [
+          { t: "V(c, i+1)", ok: true, why: "Misma capacidad, un objeto menos. 🔓 Ahora arma la fórmula completa en la Etapa C." },
+          { t: "V(c − wᵢ, i+1)", why: "Si el objeto no va, no ocupa espacio: la capacidad sigue siendo c." },
+          { t: "V(c, i)", why: "Ese es el mismo problema que queremos resolver: nunca terminaría." },
+        ],
+      },
+    ];
   },
 
-  choose(side) {
-    if (this.phase !== "mirror") return;
-    const mr = this.mirror;
-    if (side === "take" && !mr.fits) return;
-    const chosen = side === "take" ? mr.takeTotal : mr.skip.val;
-    const other = side === "take" ? mr.skip.val : mr.takeTotal;
-
-    if (chosen < mr.best) {
-      this.mistakes++;
-      const g = $(`[data-side="${side}"]`, this.root);
-      if (g) { g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); }
-      this.say(`✋ Esa mochila llega a <b>$${chosen}</b>, pero la otra llega a <b>$${other}</b>. Subestructura óptima: el mejor resultado se arma con el <b>máximo</b> de los dos subproblemas.`, "bad");
-      return;
-    }
-
-    // Guardar el estado decidido en la matriz
-    const k = this.key(this.c, this.i);
-    this.fresh = [];
-    if (!this.memo.has(k)) { this.memo.set(k, mr.best); this.fresh.push(k); }
-    this.path.add(k);
-    const from = { c: this.c, i: this.i };
-
-    if (side === "take") { this.c -= mr.it.w; this.taken.push(this.i); } else this.skipped.push(this.i);
-    this.i++;
-    this.mirror = null;
-
-    const decided = `V(${from.c}, ${from.i}) = $${mr.best} quedó guardado en la matriz.`;
-    if (this.i > this.n) {
-      this.phase = "done";
-      this.render();
-      this.finish(decided);
-      return;
-    }
-
-    this.phase = "pick";
-    this.render();
-    const nk = this.key(this.c, this.i);
-    if (this.memo.has(nk)) {
-      this.reuses++;
-      setTimeout(() => energyRay(this.cell(this.c, this.i), $("#ks-pedestal", this.root)), 200);
-    }
-    const nxt = this.items[this.i - 1];
-    this.say(`✅ ${side === "take" ? "Incluiste" : "Omitiste"} ${mr.it.emoji}. ${decided} Ahora estás en el estado <b>(${this.c}, ${this.i})</b>, que <b>ya estaba en la matriz</b> ⚡: no hay que volver a calcularlo. 👉 Haz clic en ${nxt.emoji} ${nxt.name}.`, "good");
-  },
-
-  finish(decided) {
-    const total = this.taken.reduce((t, idx) => t + this.items[idx - 1].v, 0);
-    const best = this.memo.get(this.key(this.C, 1));
-    const emojis = this.taken.map((idx) => this.items[idx - 1].emoji).join(" ");
-    this.say(`🏆 <b>¡Bóveda resuelta!</b> ${decided} Llevas ${emojis} con un valor de <b>$${total}</b> = V(${this.C}, 1), el máximo posible.
-      Se calcularon <b>${this.memo.size}</b> estados distintos y se reutilizaron resultados <b>${this.reuses}</b> veces ⚡;
-      sin memoria la recursión habría hecho <b>${this.naiveCalls}</b> llamadas.
-      ${this.mistakes ? `Elegiste mal ${this.mistakes} ${this.mistakes === 1 ? "vez" : "veces"}, pero corregiste.` : "¡Sin errores!"}`, "good");
-    if (total === best) this.api.solved();
-  },
-
-  /* --- Dibujo --- */
-
-  cell(c, i) { return $(`[data-key="${this.key(c, i)}"]`, this.root); },
-
-  bagHTML(indices, extra = "") {
-    const items = indices.map((idx) => this.items[idx - 1].emoji).join("") + extra;
-    return `<div class="ks-bag"><span class="ks-bag-icon">🎒</span><span class="ks-bag-items">${items || "<i>vacía</i>"}</span></div>`;
-  },
-
-  meterHTML(c) {
-    return `<div class="ks-meter" title="${c} kg libres"><div style="width:${(Math.max(c, 0) / this.C) * 100}%"></div></div>
-      <div class="ks-meter-txt">${c} kg libres de ${this.C}</div>`;
-  },
-
-  render() {
-    const r = this.root;
-    const n = this.n;
-
-    // Fórmula
-    let f = `<div class="f-sym">V(c, i) = max( <span class="t-take">V(c − w<sub>i</sub>, i+1) + v<sub>i</sub></span> , <span class="t-skip">V(c, i+1)</span> )</div>
-      <div class="f-base">Caso base: V(c, ${n + 1}) = 0 · no quedan objetos</div>`;
-    if (this.mirror) {
-      const { it, fits, take, skip, takeTotal, best } = this.mirror;
-      f += fits
-        ? `<div class="f-num">V(${this.c}, ${this.i}) = max( <span class="t-take">V(${this.c - it.w}, ${this.i + 1}) + ${it.v}</span> , <span class="t-skip">V(${this.c}, ${this.i + 1})</span> ) = max( <span class="t-take">${take.val + it.v}</span> , <span class="t-skip">${skip.val}</span> ) = <b>${best}</b></div>`
-        : `<div class="f-num">${it.emoji} no cabe → V(${this.c}, ${this.i}) = <span class="t-skip">V(${this.c}, ${this.i + 1})</span> = <b>${best}</b></div>`;
-      void takeTotal;
-    }
-    $("#ks-formula", r).innerHTML = f;
-
-    // Cinta
-    $("#ks-belt", r).innerHTML = this.items.map((it, k) => {
-      const idx = k + 1;
-      let st = "next", chip = "";
-      if (idx < this.i || this.phase === "done") { st = this.taken.includes(idx) ? "in" : "out"; chip = st === "in" ? "✓ en la mochila" : "omitido"; }
-      else if (idx === this.i) { st = "current"; chip = this.phase === "pick" ? "👆 haz clic" : "decidiendo…"; }
-      return `<button class="ks-item s-${st}" data-item="${idx}" ${st === "current" && this.phase === "pick" ? "" : "disabled"}>
-        <span class="ks-i">i = ${idx}</span>
-        <span class="ks-emoji">${it.emoji}</span>
-        <span class="ks-name">${it.name}</span>
-        <span class="ks-wv">${it.w} kg · $${it.v}</span>
-        <span class="ks-chip">${chip}</span>
-      </button>`;
-    }).join("");
-
-    // Pedestal (la mochila real)
-    const value = this.taken.reduce((t, idx) => t + this.items[idx - 1].v, 0);
-    $("#ks-pedestal", r).innerHTML = `
-      <div class="ks-ped-title">🏛️ Pedestal · tu mochila</div>
-      ${this.bagHTML(this.taken)}
-      ${this.meterHTML(this.c)}
-      <div class="ks-value">Valor: <b>$${value}</b></div>
-      <div class="ks-state">estado (c, i) = (${this.c}, ${Math.min(this.i, n + 1)})</div>
-      ${this.phase === "mirror" ? `<div class="ks-drop-hint">⬇ suelta aquí ⬇</div>` : ""}`;
-    $("#ks-tray", r).innerHTML = `<span class="ks-tray-lbl">Bandeja gris:</span> ${this.skipped.map((idx) => `<span>${this.items[idx - 1].emoji}</span>`).join("") || "<i>vacía</i>"}`;
-
-    // Mochilas fantasma
-    const takeSlot = $("#ks-take-slot", r), skipSlot = $("#ks-skip-slot", r);
-    if (this.phase !== "mirror") {
-      const txt = this.phase === "done" ? "🏁 Ya no quedan objetos" : "👻 Mochila fantasma: aparecerá al hacer clic en el objeto";
-      takeSlot.innerHTML = `<div class="ks-ghost empty">${txt}<br><b>Incluir</b></div>`;
-      skipSlot.innerHTML = `<div class="ks-ghost empty">${txt}<br><b>Omitir</b></div>`;
-    } else {
-      const { it, fits, take, skip, takeTotal } = this.mirror;
-      takeSlot.innerHTML = fits ? `
-        <div class="ks-ghost take" draggable="true" data-side="take">
-          <div class="ks-ghost-title">Incluir ${it.emoji}</div>
-          ${this.bagHTML(this.taken, it.emoji)}
-          ${this.meterHTML(this.c - it.w)}
-          <div class="ks-safe ${take.reused ? "reused" : ""}" id="ks-safe-take">
-            <span class="ks-lock">🔐</span><span>V(${take.c}, ${take.i})</span><b>$${take.val}</b>
-          </div>
-          <div class="ks-sum">$${take.val} + $${it.v} = <b>$${takeTotal}</b></div>
-          <button class="btn primary small" data-pick="take">Llevar al pedestal ⬇</button>
-        </div>` : `
-        <div class="ks-ghost take nofit" data-side="take">
-          <div class="ks-ghost-title">Incluir ${it.emoji}</div>
-          <div class="ks-nofit">❌ No cabe<br>${it.w} kg &gt; ${this.c} kg libres</div>
-          <div class="ks-sum muted">Esta rama no existe</div>
-        </div>`;
-      skipSlot.innerHTML = `
-        <div class="ks-ghost skip" draggable="true" data-side="skip">
-          <div class="ks-ghost-title">Omitir ${it.emoji}</div>
-          ${this.bagHTML(this.taken)}
-          <div class="ks-ghost-tray">bandeja gris: <span>${it.emoji}</span></div>
-          ${this.meterHTML(this.c)}
-          <div class="ks-safe ${skip.reused ? "reused" : ""}" id="ks-safe-skip">
-            <span class="ks-lock">🔐</span><span>V(${skip.c}, ${skip.i})</span><b>$${skip.val}</b>
-          </div>
-          <div class="ks-sum"><b>$${skip.val}</b></div>
-          <button class="btn primary small" data-pick="skip">Llevar al pedestal ⬇</button>
-        </div>`;
-    }
-
-    // Matriz de estados
-    const fresh = new Map(this.fresh.map((k, j) => [k, j]));
-    const cur = this.phase === "done" ? null : this.key(this.c, this.i);
-    let t = `<tr><th class="corner">i \\ c</th>${Array.from({ length: this.C + 1 }, (_, c) => `<th>${c}</th>`).join("")}</tr>`;
-    for (let i = 1; i <= n + 1; i++) {
-      const it = this.items[i - 1];
-      t += `<tr><th class="rowh">${it ? it.emoji : "∅"} ${i}</th>`;
-      for (let c = 0; c <= this.C; c++) {
-        const k = this.key(c, i);
-        const has = this.memo.has(k);
-        const cls = [has ? "filled" : "", i === n + 1 ? "base" : "", this.path.has(k) ? "path" : "", k === cur ? "cur" : "", fresh.has(k) ? "new" : ""].join(" ");
-        const delay = fresh.has(k) ? ` style="animation-delay:${Math.min(fresh.get(k) * 35, 1400)}ms"` : "";
-        t += `<td class="${cls}" data-key="${k}"${delay} title="V(${c}, ${i})${has ? " = $" + this.memo.get(k) : ""}">${has ? this.memo.get(k) : ""}</td>`;
+  assembler(body) {
+    const goal = bpBest(BP_CAP, 1).val;
+    body.innerHTML = `
+      <p>Arrastra (o haz clic y coloca) los bloques. <b>w<sub>i</sub></b> y <b>v<sub>i</sub></b> son el peso y el valor del objeto i.</p>
+      <div class="bp-asm"></div>
+      <div class="bp-test"></div>`;
+    const test = $(".bp-test", body);
+    const showBag = async (take, label) => {
+      const W = take.reduce((t, i) => t + BP_ITEMS[i - 1].w, 0);
+      test.innerHTML = `<div class="bp-testbag ${W > BP_CAP ? "over" : ""}"><div class="pk-zone-lbl">${label}</div><div class="bp-test-items"></div><div class="bp-test-status"></div></div>`;
+      const items = $(".bp-test-items", test);
+      let w = 0, v = 0;
+      for (const i of take) {
+        const it = BP_ITEMS[i - 1];
+        w += it.w;
+        v += it.v;
+        items.insertAdjacentHTML("beforeend", `<span class="bp-test-item ${take.filter((x) => x === i).length > 1 ? "dup" : ""}">${it.emoji}</span>`);
+        $(".bp-test-status", test).innerHTML = `⚖️ ${w} / ${BP_CAP} kg ${w > BP_CAP ? "💥 ¡se pasa!" : ""}`;
+        await sleep(450);
       }
-      t += "</tr>";
-    }
-    $("#ks-matrix", r).innerHTML = t;
-    this.fresh = [];
-
-    const total = (this.C + 1) * (n + 1);
-    $("#ks-stats", r).innerHTML = `
-      <div class="ks-stat"><span>🧮 Estados calculados</span><b>${this.memo.size} / ${total}</b></div>
-      <div class="ks-stat"><span>⚡ Reutilizaciones O(1)</span><b>${this.reuses}</b></div>
-      <div class="ks-stat"><span>🐢 Llamadas sin memoria</span><b>${this.naiveCalls}</b></div>`;
+      if (!take.length) $(".bp-test-status", test).innerHTML = "La mochila queda vacía.";
+      return { W, V: v };
+    };
+    new Assembler($(".bp-asm", body), {
+      lines: [
+        "V(c, i) = max( {a} , {b} )",
+        "Caso base: V(c, n+1) = {base} <small>(ya no quedan objetos)</small>",
+      ],
+      blocks: BP_BLOCKS,
+      good: {
+        skip: "✅ <b>V(c, i+1)</b>: el objeto i no va; misma capacidad, un objeto menos.",
+        take: "✅ <b>V(c − wᵢ, i+1) + vᵢ</b>: el objeto i va; ocupa wᵢ kg, suma vᵢ y se sigue con los demás. (Solo se puede si wᵢ ≤ c).",
+        b0: "✅ <b>V(c, n+1) = 0</b>: sin objetos no se gana nada.",
+      },
+      wrong: async (blk) => {
+        const terms = blk.kind === "term" ? ["skip", blk.id] : ["skip", "take"];
+        const base = blk.id === "b1" ? 1 : blk.id === "bv" ? BP_ITEMS[BP_ITEMS.length - 1].v : 0;
+        const r = bpSimulate(terms, base);
+        await showBag(r.take, `🎒 Mochila que arma la fórmula con <b>${blk.txt}</b>`);
+        const W = r.take.reduce((t, i) => t + BP_ITEMS[i - 1].w, 0);
+        const dup = r.take.find((i, k) => r.take.indexOf(i) !== k);
+        await sleep(400);
+        return {
+          nosub: `❌ <b>V(c, i+1) + vᵢ</b> suma el valor del objeto pero <b>no le resta su peso</b> a la capacidad: la mochila termina pesando <b>${W} kg</b> de ${BP_CAP} 💥 (la fórmula dice $${r.val}).`,
+          same: `❌ <b>V(c − wᵢ, i) + vᵢ</b> después de meter el objeto i lo vuelve a ofrecer: ${dup ? `${BP_ITEMS[dup - 1].emoji} entra <b>${r.take.filter((x) => x === dup).length} veces</b>` : "un objeto podría entrar dos veces"}, pero cada reliquia es única (la fórmula dice $${r.val}).`,
+          noval: `❌ <b>V(c − wᵢ, i+1)</b> resta el peso pero <b>no suma el valor</b>: meter objetos nunca gana y la fórmula dice $${r.val}.`,
+          single: `❌ <b>vᵢ</b> cuenta <b>un solo objeto</b> y se olvida del resto de la mochila (no queda ningún subproblema): dice $${r.val}, pero se puede llegar a $${goal}.`,
+          b1: `❌ <b>V(c, n+1) = 1</b>: cuando ya no quedan objetos no se gana nada. Con 1 aparece un <b>$1 fantasma</b> 👻: la fórmula dice $${r.val} en vez de $${goal}.`,
+          bv: `❌ <b>V(c, n+1) = vₙ</b>: en n+1 ya no queda ningún objeto. Así se vuelve a contar el valor del último: la fórmula dice $${r.val} en vez de $${goal}.`,
+        }[blk.id];
+      },
+      onDone: async (asm) => {
+        const it = BP_ITEMS[0];
+        const skip = bpBest(BP_CAP, 2).val, take = bpBest(BP_CAP - it.w, 2).val;
+        const r = bpSimulate(["skip", "take"], 0);
+        await showBag(r.take, "🎒 Mochila que arma tu fórmula");
+        asm.say(`🏆 <b>¡Ejercicio resuelto!</b> Armaste la función de recurrencia:<br>
+          <code>V(c, i) = max( V(c, i+1) , V(c − wᵢ, i+1) + vᵢ )</code> si wᵢ ≤ c (si no cabe, solo queda V(c, i+1)), con <code>V(c, n+1) = 0</code>.<br>
+          Con los números de la bóveda: V(${BP_CAP}, 1) = max( V(${BP_CAP}, 2) = $${skip} , V(${BP_CAP - it.w}, 2) + $${it.v} = $${take + it.v} ) = <b>$${goal}</b>, lo mismo que encontraste jugando.<br>
+          🧠 Al aplicar la fórmula, el mismo estado (c, i) aparece por caminos distintos: guardar cada resultado en una tabla para no recalcularlo es la <b>programación dinámica</b>.
+          <br><button class="btn secondary small bp-replay">↺ Jugar otra vez</button>`, "good");
+        $(".bp-replay", body).addEventListener("click", () => this.load());
+        this.api.solved();
+      },
+    });
   },
 };
 
@@ -506,8 +649,8 @@ const Cats = {
       <div class="act-head card">
         <div>
           <h3>🐱 ¡Alimenta a los Gatos!</h3>
-          <p><b>Etapa A:</b> descubre la subestructura óptima jugando en el sendero.
-          <b>Etapa B:</b> arma la ecuación de recurrencia con bloques magnéticos.</p>
+          <p><b>Etapa A:</b> alimenta a los gatos jugando. <b>Etapa B:</b> descubre cómo se divide el problema.
+          <b>Etapa C:</b> arma la función de recurrencia con bloques.</p>
         </div>
         <div class="cats-scn">
           ${CAT_SCENARIOS.map((s, k) => `<button class="btn small ${k === this.scnIndex ? "secondary" : "ghost"}" data-scn="${k}">${s.name}</button>`).join("")}
@@ -528,10 +671,17 @@ const Cats = {
         </div>
       </section>
 
-      <section class="card cats-b ${this.unlocked ? "" : "locked"}" id="cats-b">
-        <h3>Etapa B · Ensamblador Magnético de Recurrencia ${this.unlocked ? "" : "🔒"}</h3>
+      <section class="card locked" id="cats-d">
+        <h3>Etapa B · Descubre la subestructura 🔒</h3>
+        <div class="cats-d-body">
+          <p class="muted">Se desbloquea cuando alimentes a ${plural(m.G[1], "gato", "gatos")} en la Etapa A.</p>
+        </div>
+      </section>
+
+      <section class="card cats-b locked" id="cats-b">
+        <h3>Etapa C · Arma la función de recurrencia 🔒</h3>
         <div id="cats-b-body">
-          <p class="muted">Se desbloquea cuando alimentes a ${m.G[1]} ${m.G[1] === 1 ? "gato" : "gatos"} en la Etapa A.</p>
+          <p class="muted">Se desbloquea al terminar la Etapa B.</p>
         </div>
       </section>`;
   },
@@ -670,13 +820,8 @@ const Cats = {
   reachGoal(prefix) {
     const m = this.m;
     const total = m.cats.length;
-    this.unlocked = true;
     this.sayA(`${prefix}<br>⭐ <b>¡Lo lograste!</b> Alimentaste a <b>${m.G[1]}</b> ${m.G[1] === 1 ? "gato" : "gatos"}: ningún plan puede hacerlo mejor${m.G[1] < total ? ` (no se puede alimentar a los ${total}: algunos intervalos chocan)` : ""}. 🔓 Se desbloqueó la <b>Etapa B</b>.`, "good");
-    const b = $("#cats-b", this.root);
-    b.classList.remove("locked");
-    $("h3", b).textContent = "Etapa B · Ensamblador Magnético de Recurrencia";
-    this.renderB();
-    setTimeout(() => b.scrollIntoView({ behavior: "smooth", block: "start" }), 600);
+    this.unlockDeduce();
   },
 
   sayA(html, kind = "") {
@@ -695,7 +840,7 @@ const Cats = {
       const n = counts[k];
       const st = opts.angry && opts.angry.includes(k) ? "angry" : n > 1 ? "over" : n === 1 ? "fed" : "hungry";
       const face = st === "angry" || st === "over" ? "🙀" : st === "fed" ? "😺" : "🐱";
-      const hl = opts.hlCats && opts.hlCats.includes(k) ? "hl" : "";
+      const hl = [opts.hlCats && opts.hlCats.includes(k) ? "hl" : "", opts.from && r < opts.from ? "out" : ""].join(" ");
       h += `<div class="cat s-${st} ${hl}" style="grid-column:${l} / ${r + 1}; grid-row:${m.laneOf[k] + 1}" title="Gato ${this.catLabel(k)}">
         <span class="cat-face">${face}</span><span class="cat-iv">${this.catLabel(k)}</span>
         ${n > 1 ? `<span class="cat-x">×${n}</span>` : ""}
@@ -703,8 +848,9 @@ const Cats = {
     });
     for (let s = 1; s <= m.n; s++) {
       const mark = opts.marks && opts.marks[s];
-      const cls = [opts.plates.includes(s) ? "plated" : "", opts.blocked && opts.blocked.includes(s) ? "blocked" : "", mark ? mark[0] : ""].join(" ");
-      h += `<button class="stone ${cls}" data-stone="${s}" style="grid-column:${s}; grid-row:${m.laneCount + 1}">
+      const off = opts.from && s < opts.from;
+      const cls = [opts.plates.includes(s) ? "plated" : "", opts.blocked && opts.blocked.includes(s) ? "blocked" : "", mark ? mark[0] : "", off ? "off" : ""].join(" ");
+      h += `<button class="stone ${cls}" data-stone="${s}" ${off ? "disabled" : ""} style="grid-column:${s}; grid-row:${m.laneCount + 1}">
         <span class="stone-num">${s}</span>
         <span class="stone-plate">${opts.plates.includes(s) ? "🍽️" : ""}</span>
         ${opts.blocked && opts.blocked.includes(s) ? `<span class="stone-bar">🚧</span>` : ""}
@@ -738,7 +884,132 @@ const Cats = {
     $("#cats-score", this.root).innerHTML = `😺 Gatos felices: <b>${fed}</b> / ${m.cats.length} · ⭐ Meta: <b>${m.G[1]}</b>`;
   },
 
-  /* ---------------- Etapa B ---------------- */
+  /* ---------------- Etapa B: descubrir la subestructura ---------------- */
+
+  unlockDeduce() {
+    const d = $("#cats-d", this.root);
+    d.classList.remove("locked");
+    $("h3", d).textContent = "Etapa B · Descubre la subestructura";
+    new Guide($(".cats-d-body", d), this.steps(), () => this.unlockAssembler());
+    setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 600);
+  },
+
+  unlockAssembler() {
+    this.unlocked = true;
+    const b = $("#cats-b", this.root);
+    b.classList.remove("locked");
+    $("h3", b).textContent = "Etapa C · Arma la función de recurrencia";
+    this.renderB();
+    setTimeout(() => b.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+  },
+
+  /** Preguntas y mini-juegos sobre la piedra 1 que llevan a la recurrencia. */
+  steps() {
+    const m = this.m, n = m.n;
+    const c1 = m.c[1], n1 = m.next[1], G2 = m.G[2], Gn = m.G[n1], G1 = m.G[1];
+    const cats1 = m.coverList[1].map((k) => this.catLabel(k)).join(" y ");
+    const gatos = (x) => plural(x, "gato", "gatos");
+    const steps = [
+      {
+        q: "Piensa solo en la <b>piedra 1</b>. En cualquier plan, ¿qué puede pasar con ella?",
+        options: [
+          { t: "Que tenga plato o que no tenga: solo hay dos casos", ok: true, why: "Exacto. No sabemos cuál conviene, así que vamos a revisar los dos casos." },
+          { t: "Siempre conviene poner plato en la primera piedra", why: "No siempre: un plato en la piedra 1 puede bloquear piedras que alimentan a más gatos." },
+          { t: "Hay que probar todas las combinaciones de platos", why: "Funcionaría, pero son muchísimas. Pensar solo en la piedra 1 divide el problema en dos casos." },
+        ],
+      },
+      {
+        q: "<b>Caso 1:</b> la piedra 1 queda <b>sin plato</b>. ¿Qué problema queda por resolver?",
+        options: [
+          { t: "El mismo juego, pero empezando en la piedra 2", ok: true, why: "Sí: la piedra 1 no cambia nada y el sendero sigue desde la piedra 2." },
+          { t: `El mismo juego, pero empezando en la piedra ${n1 === 2 ? 3 : n1}`, why: "Sin plato en la piedra 1 nadie comió todavía: no hay piedras bloqueadas, así que se sigue desde la 2." },
+          { t: "Ya no queda nada por resolver", why: "Todavía quedan piedras y gatos por alimentar." },
+        ],
+      },
+      {
+        q: `Juega ese subproblema: alimenta a la mayor cantidad de gatos usando solo las piedras <b>2 a ${n}</b>.`,
+        game: (box, done) => this.trailGame(box, 2, G2, () => done(`Desde la piedra 2, lo mejor es alimentar a <b>${gatos(G2)}</b>.`)),
+      },
+      {
+        q: "<b>Caso 2:</b> pones un plato en la piedra 1. ¿Cuántos gatos comen ahí y desde qué piedra puedes seguir sin que ninguno coma dos veces?",
+        options: [
+          { t: `Comen ${gatos(c1)}; se sigue desde la piedra ${n1}`, ok: true, why: `Sí: ${cats1} ${c1 === 1 ? "cubre" : "cubren"} hasta la piedra ${n1 - 1}, así que el siguiente plato va desde la piedra ${n1} (es next(1)).` },
+          { t: `Comen ${gatos(c1)}; se sigue desde la piedra 2`, why: n1 > 2 ? `En la piedra 2 está ${cats1}, que ya comió: bufaría 🙀.` : "Aquí coincide, pero en general hay que saltar todas las piedras de los gatos que ya comieron." },
+          { t: "Comen todos los gatos y se termina el juego", why: "Solo comen los gatos cuyo intervalo cubre la piedra 1." },
+        ],
+      },
+    ];
+    if (n1 <= n) {
+      steps.push({
+        q: `Juega ese subproblema: usa solo las piedras <b>${n1} a ${n}</b>.`,
+        game: (box, done) => this.trailGame(box, n1, Gn, () => done(`Desde la piedra ${n1}, lo mejor es <b>${gatos(Gn)}</b>. Sumando la piedra 1: ${Gn} + ${c1} = <b>${Gn + c1}</b>.`)),
+      });
+    }
+    steps.push(
+      {
+        q: "Ya resolviste los dos casos. ¿Cuántos gatos, como máximo, se pueden alimentar en todo el sendero?",
+        options: [
+          { t: `El mejor de los dos casos: max( ${G2} , ${Gn} + ${c1} ) = ${G1}`, ok: true, why: `¡Eso es!${G2 === Gn + c1 ? ` Aquí los dos casos empatan en ${G1}, pero siempre hay que comparar ambos.` : ""} Coincide con lo que lograste en la Etapa A. La mejor solución se arma con la mejor solución de uno de sus subproblemas: eso es la <b>subestructura óptima</b>.` },
+          { t: `La suma de los dos casos: ${G2} + ${Gn} + ${c1}`, why: "Los dos casos no pueden pasar a la vez: o hay plato en la piedra 1 o no lo hay." },
+          { t: `Siempre el caso con plato: ${Gn} + ${c1}`, why: "Según el sendero, puede ganar cualquiera de los dos casos: hay que compararlos." },
+        ],
+      },
+      {
+        q: `Esto sirve para <b>cualquier</b> piedra i. Llamemos <b>G(i)</b> al máximo de gatos que se pueden alimentar usando las piedras i…n.
+          ¿Cómo se escribe el <b>Caso 1</b> (sin plato en la piedra i)?`,
+        options: [
+          { t: "G(i + 1)", ok: true, why: "El mismo juego desde la piedra siguiente. 🔓 Ahora arma la fórmula completa en la Etapa C." },
+          { t: "G(next(i))", why: "Sin plato en i no hay piedras bloqueadas: se sigue en i + 1." },
+          { t: "G(i)", why: "Ese es el mismo problema que queremos resolver: nunca terminaría." },
+        ],
+      }
+    );
+    return steps;
+  },
+
+  /** Mini-juego: el sendero recortado desde la piedra "from". */
+  trailGame(box, from, goal, done) {
+    const m = this.m;
+    const plates = new Set();
+    let angry = [], locked = false;
+    const id = `cats-sub-${++actUid}`;
+    box.innerHTML = `<div class="cats-board-wrap"><div id="${id}"></div></div><div class="act-msg"></div>`;
+    const msg = box.querySelector(".act-msg");
+    const say = (h, k = "") => { msg.className = `act-msg ${k}`; msg.innerHTML = h; };
+    const draw = () => {
+      const counts = this.feedCounts([...plates]);
+      const blocked = [];
+      for (let s = from; s <= m.n; s++) if (!plates.has(s) && m.coverList[s].some((k) => counts[k] > 0)) blocked.push(s);
+      $(`#${id}`, box).outerHTML = this.boardHTML(id, { plates: [...plates], counts, angry, blocked, from });
+      return counts;
+    };
+    draw();
+    say(`⭐ Meta: <b>${plural(goal, "gato", "gatos")}</b>. Las piedras antes de la ${from} quedan fuera del juego.`);
+    box.addEventListener("click", (e) => {
+      const st = e.target.closest("[data-stone]");
+      if (!st || locked) return;
+      const s = +st.dataset.stone;
+      if (s < from) return;
+      if (plates.has(s)) { plates.delete(s); draw(); say(`Quitaste el plato de la piedra ${s}.`); return; }
+      const counts = this.feedCounts([...plates]);
+      const again = m.coverList[s].filter((k) => counts[k] > 0);
+      if (again.length) {
+        plates.add(s);
+        angry = again;
+        locked = true;
+        draw();
+        say(`🙀 <b>¡Fffff!</b> ${again.map((k) => this.catLabel(k)).join(", ")} ya había comido. Se reinicia…`, "bad");
+        setTimeout(() => { plates.clear(); angry = []; locked = false; draw(); say("Jugada reiniciada."); }, 1300);
+        return;
+      }
+      plates.add(s);
+      const fed = draw().filter((x) => x === 1).length;
+      if (fed === goal) { locked = true; say(`⭐ ¡Lo lograste! ${plural(fed, "gato feliz", "gatos felices")}.`, "good"); done(); }
+      else say(`😺 ${plural(fed, "gato feliz", "gatos felices")} de ${goal}.`);
+    });
+  },
+
+  /* ---------------- Etapa C: ensamblador ---------------- */
 
   renderB() {
     if (!this.unlocked) return;
@@ -945,52 +1216,46 @@ EXERCISES.push(
     title: "La Bóveda de la Mochila",
     subtitle: "Programación dinámica · Subestructura óptima · Interactivo",
     tags: [{ text: "Programación dinámica" }, { text: "Interactivo", cls: "inter" }, { text: "Media", cls: "medium" }],
-    summary: "Decide qué reliquias llevar arrastrando mochilas fantasma, y mira cómo la matriz de estados evita recalcular.",
+    summary: "Llena una mochila arrastrando reliquias, juega sus subproblemas y deduce la función de recurrencia.",
 
     lesson: () => `
       <div class="lesson-grid">
-        <article class="card">
-          <h3>🎒 Idea clave: decidir sobre un objeto</h3>
-          <p>Llamemos <b>V(c, i)</b> al mejor valor que se puede lograr con <b>c</b> kg libres usando solo los objetos <b>i, i+1, …, n</b>.
-          Frente al objeto <b>i</b> (peso w<sub>i</sub>, valor v<sub>i</sub>) solo hay dos opciones, y cada una deja un <b>subproblema más pequeño</b>:</p>
-          ${stageTable([
-            ["in", "Entrada", "El estado (c, i): capacidad libre y objeto actual."],
-            ["divide", "DIVIDE", "Decidir sobre el objeto i: <b>incluirlo</b> (si cabe) u <b>omitirlo</b>."],
-            ["resuelve", "RESUELVE 🎁", "Incluir → V(c − w<sub>i</sub>, i+1) + v<sub>i</sub> · Omitir → V(c, i+1). Confía: son cajas fuertes ya resueltas."],
-            ["combina", "COMBINA", "Quedarse con el <b>máximo</b> de las dos."],
-            ["base", "Caso base", "V(c, n+1) = 0: sin objetos no se gana nada."],
-          ])}
-          <p class="note">📐 <b>Subestructura óptima:</b> la mejor mochila para (c, i) se arma con la mejor mochila de uno de sus dos subproblemas.<br>
-          <code>V(c, i) = max( V(c − wᵢ, i+1) + vᵢ , V(c, i+1) )</code></p>
-        </article>
-        <article class="card">
-          <h3>🧠 ¿Por qué guardar resultados?</h3>
-          <p>El mismo estado aparece por caminos distintos. Por ejemplo, con 📜 (2 kg) y 💍 (2 kg):</p>
+        <article class="card lesson-card">
+          <h3>🎒 El problema</h3>
+          <p>Tienes una mochila que aguanta un peso máximo y varias reliquias, cada una con su <b>peso</b> y su <b>valor</b>.
+          Hay que elegir qué reliquias llevar para conseguir el <b>mayor valor</b> sin pasarse del peso.</p>
           <ul>
-            <li>incluir 📜 y omitir 💍 → quedan <b>c − 2</b> kg para 🧭</li>
-            <li>omitir 📜 e incluir 💍 → quedan <b>c − 2</b> kg para 🧭</li>
+            <li>Cada reliquia es única: se lleva una vez o no se lleva.</li>
+            <li>No se pueden partir: va completa o no va.</li>
           </ul>
-          <p>¡Es el mismo subproblema <b>V(c − 2, 🧭)</b>! Sin memoria se resolvería dos veces (y así, exponencialmente: hasta 2ⁿ llamadas).
-          Con una <b>matriz de estados</b> (c, i) cada uno se calcula <b>una sola vez</b> y después se lee en <b>O(1)</b>.</p>
-          <p class="note dp">⚡ En la actividad, cuando un estado ya guardado se vuelve a necesitar, su celda lanza un <b>rayo de energía</b> hacia donde se usa.</p>
+          <p class="muted">Ejemplo: con 11 kg, ¿conviene llevar 🏺 (4 kg, $10) o 🗿 (12 kg, $4)? La estatua ni siquiera cabe.</p>
+        </article>
+        <article class="card lesson-card">
+          <h3>🎮 Cómo es la actividad</h3>
+          ${stageTable([
+            ["in", "Etapa A", "Llenas la mochila jugando, hasta llegar al mayor valor posible."],
+            ["divide", "Etapa B", "Piensas en <b>un solo objeto</b>: o va o no va. Cada caso deja un problema más pequeño, que también juegas."],
+            ["combina", "Etapa C", "Con lo que descubriste, armas la <b>función de recurrencia</b> con bloques."],
+          ])}
+          <p class="note">🧠 La idea clave: en vez de probar todas las combinaciones, se decide <b>un objeto a la vez</b>, y cada decisión deja un <b>subproblema</b> del mismo tipo.</p>
         </article>
       </div>
       ${quizHTML([
         {
-          q: "Quedan 3 kg libres y llega la 🗿 Estatua (12 kg, $4). ¿Qué subproblemas se generan?",
-          options: ["Solo omitirla: V(3, i+1)", "Solo incluirla: V(−9, i+1) + 4", "Los dos"],
+          q: "La mochila aguanta 11 kg y llega la 🗿 Estatua (12 kg, $4). ¿Qué puedes hacer con ella?",
+          options: ["Solo dejarla fuera", "Llevarla, porque tiene valor", "Partirla por la mitad"],
           correct: 0,
-          explain: "La estatua no cabe, así que la rama «incluir» no existe: solo queda omitirla.",
+          explain: "Pesa más que toda la capacidad: no cabe, así que solo queda dejarla fuera.",
         },
         {
-          q: "V(5, 4) ya está en la matriz y otra rama lo vuelve a necesitar. ¿Qué pasa?",
-          options: ["Se lee de la matriz en O(1)", "Se vuelve a resolver toda la rama", "Se usa 0 porque ya se usó"],
+          q: "Metiste 🏺 (4 kg) en la mochila de 11 kg. ¿Cuánto espacio queda para las demás reliquias?",
+          options: ["7 kg", "11 kg", "4 kg"],
           correct: 0,
-          explain: "Esa es la idea de la programación dinámica: cada estado se calcula una vez y luego se reutiliza.",
+          explain: "11 − 4 = 7 kg. Elegir el resto es el mismo problema, pero con una mochila de 7 kg.",
         },
       ])}`,
 
-    activity: Vault,
+    activity: Backpack,
   },
   {
     id: "gatos",
@@ -999,11 +1264,11 @@ EXERCISES.push(
     title: "¡Alimenta a los Gatos!",
     subtitle: "Subestructura óptima · Función de recurrencia · Interactivo",
     tags: [{ text: "Programación dinámica" }, { text: "Interactivo", cls: "inter" }, { text: "Media", cls: "medium" }],
-    summary: "Pon platos en un sendero de piedras sin sobrealimentar a ningún gato y arma la ecuación de recurrencia con bloques.",
+    summary: "Pon platos en un sendero de piedras sin sobrealimentar a ningún gato, juega sus subproblemas y deduce la recurrencia.",
 
     lesson: () => `
       <div class="lesson-grid">
-        <article class="card">
+        <article class="card lesson-card">
           <h3>🐱 El problema</h3>
           <p>Hay un sendero de piedras <b>1…n</b> y gatos que flotan sobre intervalos <b>[l, r]</b>.
           Un plato en la piedra <b>i</b> alimenta a <b>todos</b> los gatos cuyo intervalo cubre i. Pero un gato <b>no puede comer dos veces</b>.
@@ -1015,15 +1280,14 @@ EXERCISES.push(
           </ul>
           <p class="muted">Ejemplo con gatos [1, 2], [2, 4], [4, 5]: c(2) = 2 y next(2) = 5.</p>
         </article>
-        <article class="card">
-          <h3>🔍 Subestructura óptima</h3>
-          <p>Llamemos <b>G(i)</b> al máximo de gatos que puedes alimentar usando solo las piedras <b>i…n</b>. En la piedra i decides:</p>
+        <article class="card lesson-card">
+          <h3>🎮 Cómo es la actividad</h3>
           ${stageTable([
-            ["divide", "No alimentar", "La piedra i queda vacía y el problema sigue desde la piedra siguiente."],
-            ["combina", "Alimentar", "Comen c(i) gatos. Sus intervalos bloquean 🚧 las piedras hasta next(i) − 1; ahí empieza un <b>subproblema independiente</b>."],
-            ["base", "Caso base", "Cuando ya no quedan piedras (i = n + 1), no hay a quién alimentar."],
+            ["in", "Etapa A", "Pones platos en el sendero hasta alimentar al máximo de gatos."],
+            ["divide", "Etapa B", "Piensas en <b>una sola piedra</b>: con plato o sin plato. Cada caso deja un sendero más corto, que también juegas."],
+            ["combina", "Etapa C", "Con lo que descubriste, armas la <b>función de recurrencia</b> con bloques."],
           ])}
-          <p class="note">🧩 En la <b>Etapa B</b> de la actividad armarás tú la ecuación de G(i) con estas dos opciones y su caso base.</p>
+          <p class="note">🧠 La idea clave: en vez de probar todas las combinaciones de platos, se decide <b>una piedra a la vez</b>, y cada decisión deja un <b>subproblema</b> del mismo tipo.</p>
         </article>
       </div>
       ${quizHTML([

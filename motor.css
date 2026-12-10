@@ -1,0 +1,155 @@
+/* =========================================================
+   AprendeAlgo — Motor de animaciones (árbol de llamadas)
+   ========================================================= */
+
+.chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+.small { font-size: .85rem; }
+
+.mt { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1rem; margin-top: .6rem; }
+.mt-side { display: flex; flex-direction: column; gap: .6rem; }
+.dc-row { display: flex; align-items: center; gap: .4rem; }
+.dc-row .scrub { min-width: 0; }
+.dc-row .speed { flex: 1; }
+.dc-row .speed input { flex: 1; }
+
+.mt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.mt-stats div { display: flex; flex-direction: column; padding: .35rem .2rem; border-radius: 9px; background: #f2f3f8; text-align: center; }
+.mt-stats span { font-size: .68rem; color: var(--muted); }
+.mt-stats b { font-family: var(--mono); font-size: .95rem; }
+
+.mt-legend { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; color: var(--muted); }
+.mt-legend .lg { display: inline-block; width: 14px; height: 10px; margin-right: 4px; border-radius: 4px; vertical-align: -1px; }
+.lg.call { background: #8a9f9f; }
+.lg.wait { background: #fff; border: 2px dashed #8a9f9f; }
+.lg.base { background: var(--success); }
+.lg.ret { background: #2c5c5c; }
+
+.mt-stack h5 { margin: 0 0 .3rem; font-size: .82rem; }
+.mt-stack-list { display: flex; flex-direction: column; gap: 3px; max-height: 220px; overflow: auto; }
+.mt-frame {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .45rem;
+  border-radius: 7px;
+  background: #f2f3f8;
+  font-size: .78rem;
+  overflow: hidden;
+}
+.mt-frame > span:first-child { font-family: var(--mono); color: var(--muted); }
+.mt-frame.top { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.mt-frame .mtn { display: none; }
+
+.mt-main { min-width: 0; }
+.mt-msg { min-height: 3rem; }
+.mt-msg.bad { background: var(--danger-soft); color: #7f1d1d; }
+.mt-wrap {
+  max-height: 620px;
+  overflow: auto;
+  margin-top: .6rem;
+  border-radius: 12px;
+  background-color: #f8f5ee;
+  background-image: linear-gradient(#ece7da 1px, transparent 1px), linear-gradient(90deg, #ece7da 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.mt-tree { display: inline-flex; justify-content: center; min-width: 100%; padding: 18px 20px 24px; }
+
+/* Cada llamada: Entrada arriba, subproblemas al medio, Salida abajo */
+.mt-node { position: relative; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; transition: opacity .25s; }
+.mt-node.pending { visibility: hidden; }
+.mt-node.pending * { visibility: hidden; }
+
+.mt-call {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  background: #8a9f9f;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: .78rem;
+  white-space: nowrap;
+  transition: box-shadow .2s, background .2s;
+}
+.mt-num { font-size: .66rem; opacity: .8; }
+.mt-fn { font-weight: 800; }
+.mt-node.waiting > .mt-call { background: #fff; color: #263238; outline: 2px dashed #8a9f9f; }
+.mt-node.active > .mt-call { background: var(--primary); }
+.mt-node.cur > .mt-call { box-shadow: 0 0 0 4px rgba(91, 91, 214, .35); animation: mt-pop .35s ease; }
+.mt-node.failed > .mt-call { background: var(--danger); }
+
+/* Conectores (DIVIDE): del padre a cada subproblema */
+.mt-kids { position: relative; display: flex; align-items: flex-start; gap: 14px; padding-top: 18px; margin-bottom: 4px; }
+.mt-kids::before { content: ""; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid #263238; }
+.mt-kids > .mt-node { padding-top: 18px; }
+.mt-kids > .mt-node::before,
+.mt-kids > .mt-node::after { content: ""; position: absolute; top: 0; width: calc(50% + 7px); height: 18px; border-top: 2px solid #263238; }
+.mt-kids > .mt-node::before { right: 50%; }
+.mt-kids > .mt-node::after { left: 50%; border-left: 2px solid #263238; }
+.mt-kids > .mt-node:first-child::before,
+.mt-kids > .mt-node:last-child::after { border-top: none; }
+.mt-kids > .mt-node:first-child::after { width: calc(50% + 7px); }
+.mt-kids > .mt-node:only-child::before { display: none; }
+.mt-kids > .mt-node:only-child::after { border-top: none; }
+.mt-kids:not(:has(> .mt-node:not(.pending)))::before { visibility: hidden; }
+
+/* Salida (COMBINA): aparece cuando la llamada termina */
+.mt-ret {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  padding: .3rem .55rem;
+  border-radius: 6px;
+  background: #2c5c5c;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: .76rem;
+}
+.mt-node.done > .mt-ret, .mt-node.failed > .mt-ret { display: inline-flex; }
+.mt-node.failed > .mt-ret { background: var(--danger); }
+.mt-node.base > .mt-ret { background: var(--success); }
+.mt-node.cur > .mt-ret { animation: mt-pop .4s ease; box-shadow: 0 0 0 4px rgba(232, 100, 58, .45); }
+.mt-ret-lbl { font-family: var(--sans); font-size: .62rem; font-weight: 800; letter-spacing: .03em; opacity: .85; text-transform: uppercase; }
+.mt-undef { color: #fde68a; }
+@keyframes mt-pop { 0% { transform: scale(.7); } 70% { transform: scale(1.08); } 100% { transform: none; } }
+
+/* Arreglos como cajas dentro de cajas (ejercicio 1) */
+.bx { display: inline-flex; align-items: center; gap: 3px; margin: 0 1px; padding: 2px 3px; border: 2px solid; border-radius: 6px; vertical-align: middle; }
+.bx.d0 { border-color: #f59e0b; background: #fffbeb; }
+.bx.d1 { border-color: #3b82f6; background: #eff6ff; }
+.bx.d2 { border-color: #a855f7; background: #faf5ff; }
+.bx.d3 { border-color: #10b981; background: #ecfdf5; }
+.bx.empty { padding: 0 5px; color: #6b7280; font-size: .65rem; font-family: var(--sans); }
+.bx-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 4px; background: #fff; color: #1f2937; font-weight: 800; font-size: .74rem; box-shadow: 0 0 0 1px #d1d5db; }
+.bx-s { color: inherit; }
+
+/* Caminos de montaña (ejercicio 2) */
+.mtn { display: block; overflow: visible; }
+.mtn-ground { stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.mtn-path { fill: none; stroke: #f59e0b; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.mtn.bad .mtn-path { stroke: #ef4444; }
+.mtn-end { fill: #f59e0b; }
+.mt-mtn { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 4px; border-radius: 6px; background: rgba(255, 255, 255, .92); }
+.mt-mtn code { padding: 0; background: none; color: #1f2937; font-size: .7rem; }
+.mt-list { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 280px; }
+.mt-list i { align-self: center; font-size: .7rem; }
+
+.mtn-row { display: flex; flex-wrap: wrap; gap: .7rem; margin: .6rem 0; }
+.mtn-card { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .6rem .8rem; border: 2px solid; border-radius: 12px; font-size: .82rem; }
+.mtn-card.ok { border-color: #86efac; background: #f0fdf4; }
+.mtn-card.no { border-color: #fca5a5; background: #fef2f2; }
+
+/* En la práctica (columna más angosta) el panel lateral va arriba */
+.motor-card .mt { grid-template-columns: 1fr; }
+.motor-card .mt-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.motor-card .mt-legend, .motor-card .mt-stack { display: none; }
+.motor-card .mt-wrap { max-height: 480px; }
+
+@media (max-width: 920px) {
+  .mt { grid-template-columns: 1fr; }
+}
