@@ -283,8 +283,6 @@ Ideas para las siguientes etapas:
 - [ ] Comparar "recursión ingenua" contra "recursión con memoización" en los ejercicios de código (cantidad de llamadas).
 - [ ] Editor con resaltado de sintaxis en vivo.
 - [ ] Más idiomas para las soluciones (por ejemplo, Python).
-- [x] Modo oscuro.
-- [x] Configurar las pistas para que solamente aparezcan luego de acabar todas las pistas
 - [ ] Agregar un boton que mande directamente al inicio para continuar con el siguiente ejercicio
 - [ ] Agregar mas ejercicios
 - [ ] Agregar mensajes ya sea de motivacion y/o halagos por realizar el ejercicio correspondiente
