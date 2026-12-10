@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="motor.css">
   <link rel="stylesheet" href="actividades.css">
+  <link rel="stylesheet" href="tema.css">
+  <script>
+    // Aplica el tema guardado antes de dibujar la página (así no parpadea)
+    try { const t = localStorage.getItem("aprendealgo-tema"); if (t === "oscuro" || t === "claro") document.documentElement.dataset.theme = t === "oscuro" ? "dark" : "light"; } catch (e) {}
+  </script>
 </head>
 <body>
   <!-- Barra superior -->
@@ -15,9 +20,15 @@
       <span class="brand-logo">{ }</span>
       <span>AprendeAlgo</span>
     </a>
+    <div class="topbar-right">
+    <div class="theme-switch" role="group" aria-label="Tema de la interfaz">
+      <button type="button" data-theme-set="light" title="Modo claro">☀️ <span>Claro</span></button>
+      <button type="button" data-theme-set="dark" title="Modo oscuro">🌙 <span>Oscuro</span></button>
+    </div>
     <div class="global-progress" title="Ejercicios resueltos">
       <span id="progress-text">0 / 0 resueltos</span>
       <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
     </div>
   </header>
 

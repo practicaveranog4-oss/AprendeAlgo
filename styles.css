@@ -422,6 +422,10 @@ pre.code code { background: none; padding: 0; color: inherit; font-size: inherit
 .tp-cap { font-size: 12px; font-weight: 600; fill: #5b6670; }
 .tp-lbl { font-size: 13px; font-weight: 800; fill: #a3201c; letter-spacing: .03em; }
 .tp-div { fill: none; stroke: #263238; stroke-width: 1.6; }
+.tp-paper { fill: var(--mt-paper, #f8f5ee); }
+.tp-gridln { fill: none; stroke: var(--mt-grid, #e4dfd2); }
+.tp-ahd { fill: #263238; }
+.tp-dirbox { fill: var(--surface); }
 .tp-comb { fill: none; stroke: #e8643a; stroke-width: 7; stroke-linecap: round; }
 
 .pill.in { background: #e3eaea; color: #3f5656; }

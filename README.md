@@ -26,22 +26,22 @@ Cada ejercicio sigue el mismo camino:
 
 ## Estado actual del proyecto
 
-**Versión 0.3: motor de animaciones y deducción guiada de la recurrencia** (cambios según el feedback del profesor). Lo que está hecho:
+**Versión 0.4: animación línea por línea, modo claro / oscuro y solución bloqueada por pistas** (sobre la versión 0.3, que aplicó el feedback del profesor con el motor de animaciones y la deducción guiada de la recurrencia). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
 | Página de inicio | Tarjetas de los 4 ejercicios con etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
 | Lecciones | Explicación breve de la técnica, tabla de etapas y preguntas rápidas con retroalimentación. Las lecciones de los ejercicios interactivos no muestran la fórmula: el estudiante la deduce jugando. |
-| Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y arma solo el **árbol de llamadas**. Reproducir y pausar, avanzar y retroceder, barra de pasos, velocidad, pila de llamadas y un mensaje por paso. Se usa en la lección (con la solución) y en la práctica (con el código del estudiante, **mientras escribe**). |
+| Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y **cada línea que se ejecuta** con el valor de sus variables, y arma solo el **árbol de llamadas**. Muestra el código con la línea actual resaltada, el panel de variables (marca la que acaba de cambiar), la pila de llamadas y un mensaje por paso que explica qué ocurre. Reproducir y pausar, avanzar y retroceder, barra de pasos y velocidad. Se usa en la lección (con la solución) y en la práctica (con el código del estudiante, **mientras escribe**). |
 | Editor de código | Números de línea, tecla `Tab` para indentar, sangría automática al pulsar `Enter` y `Ctrl + Enter` para ejecutar. El código se guarda automáticamente. |
 | Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `console.log` aparece en una consola. |
 | Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. |
-| Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una, y un botón para ver la solución de referencia (pide confirmación). Botón de pista en la mochila y en los gatos. |
+| Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una. La solución de referencia queda **bloqueada 🔒 hasta ver las 3 pistas** y luego pide confirmación. Botón de pista en la mochila y en los gatos. |
 | Entrada personalizada | El usuario puede ejecutar su función con su propia entrada y compararla con el resultado correcto. |
 | Seguridad del código del usuario | Se ejecuta en un *Web Worker* con un **límite de 3 segundos**, así un bucle infinito no congela la página. Se detecta el desbordamiento de pila (falta de caso base). |
 | Validaciones didácticas | En el ejercicio 1 se prohíben `.flat()` y `.flatMap()`. Si las pruebas pasan pero no se detecta una llamada recursiva, aparece un aviso. |
 | Progreso | Lección vista, código, pistas usadas y ejercicios resueltos se guardan en el navegador (`localStorage`). |
-| Diseño | Adaptable a escritorio, tablet y móvil. Sin dependencias externas. |
+| Diseño | Selector de **modo claro / oscuro** en la barra superior para toda la interfaz (la elección se guarda; la primera vez se usa el tema del sistema). Adaptable a escritorio, tablet y móvil. Sin dependencias externas. |
 
 ---
 
@@ -79,18 +79,18 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 
 ## Cómo se usa
 
-1. En la página de inicio, elige un ejercicio.
+1. En la página de inicio, elige un ejercicio. Arriba a la derecha puedes cambiar entre **☀️ Claro** y **🌙 Oscuro**.
 2. **Paso 1, Aprende el algoritmo:**
    - Lee la explicación.
    - Responde las preguntas rápidas.
-   - En los ejercicios de código, usa **"🎬 Animación generada desde el código"**: elige una entrada y usa los controles (▶, ◀, ⏮, ⏭) para recorrer las llamadas recursivas.
+   - En los ejercicios de código, usa **"🎬 Animación generada desde el código"**: elige una entrada y usa los controles (▶, ◀, ⏮, ⏭) para recorrer, línea por línea, las llamadas recursivas y ver cómo cambian sus variables.
    - Pulsa **"Entendido, ¡ir al ejercicio!"**.
 3. **Paso 2, Resuelve el ejercicio:**
    - **Ejercicios de código (1 y 2):**
      - Lee el enunciado (columna izquierda).
      - Escribe tu solución en el editor (no cambies el nombre de la función). Bajo el editor, **"🎬 Tu código en acción"** muestra la animación de tu código mientras escribes.
      - Pulsa **"▶ Ejecutar pruebas"** o `Ctrl + Enter`.
-     - Si te atascas, usa **💡 Pista**. Como último recurso, **👁 Ver solución**.
+     - Si te atascas, usa **💡 Pista**. Después de ver las 3 pistas se desbloquea **👁 Ver solución**, como último recurso.
      - Prueba casos propios en **"🧪 Prueba con tu propia entrada"**.
    - **Ejercicios interactivos (3 y 4):** juega la Etapa A, responde las preguntas y juega los mini-juegos de la Etapa B, y arma la fórmula en la Etapa C arrastrando bloques. No hay que escribir código.
 4. Cuando pasas todas las pruebas o completas la actividad, el ejercicio queda marcado como **✓ Resuelto**.
@@ -115,7 +115,7 @@ aplanar([1, [2, [3, [4]], 5]]);  // → [1, 2, 3, 4, 5]
 
 **Lección:** la plantilla aplicada al problema: **DIVIDE** separa el arreglo en sus elementos, cada sub-arreglo se **RESUELVE** con una llamada recursiva (confiando en que devuelve su versión plana), y **COMBINA** junta los resultados en orden. Caso base: el arreglo vacío. Complejidad O(N).
 
-**Animación:** el motor genera el árbol de llamadas de `aplanar`. Los arreglos se dibujan como **cajas dentro de cajas** (un color por nivel) en vez de corchetes.
+**Animación:** el motor genera el árbol de llamadas de `aplanar` con el diseño de la plantilla: nubes de **Entrada**, números que van **directo**, flechas **DIVIDE** y **COMBINA**, y cajas de **Salida** que se llenan a medida que se ejecuta cada línea. Por ejemplo, con `[1, [2, 3], 4]` se ve que el `1` va directo a la salida, que `[2, 3]` se resuelve en su propia llamada y entrega `[2, 3]`, y que el `4` completa `[1, 2, 3, 4]`.
 
 **Pruebas:** ejemplo del enunciado, varios niveles, arreglo vacío, arreglo ya plano, anidación muy profunda, sub-arreglos vacíos, ceros y negativos, y un caso grande.
 
@@ -133,7 +133,7 @@ generarParentesis(2);
 
 **Lección:** los paréntesis se explican como **caminos de montaña**: cada `(` sube y cada `)` baja; una cadena está balanceada si el camino nunca baja del suelo y termina en él. La receta recursiva tiene solo cuatro reglas: **subir** si quedan subidas (`abiertos < n`), **bajar** si estás sobre el suelo (`cerrados < abiertos`), **confiar** en la llamada recursiva y juntar las listas, y el **caso base** (el camino tiene `2·n` pasos). La función es recursiva por sí misma: `generarParentesis(n, actual = "", abiertos = 0, cerrados = 0)`.
 
-**Animación:** el motor genera el árbol de llamadas para n = 1 a 3, y cada llamada muestra el dibujo del camino construido hasta ese momento.
+**Animación:** el motor genera el árbol de llamadas para n = 1 a 3. Cada llamada muestra el dibujo del camino construido hasta ese momento y cómo se va llenando su lista `salida`.
 
 **Pruebas:** n = 1, 2, 3, 4, 5, 6 y 8 (1430 combinaciones). Se comparan sin importar el orden y se detectan repetidos.
 
@@ -182,6 +182,7 @@ AprendeAlgo/
 ├── motor.css         # Estilos del árbol de llamadas
 ├── actividades.js    # Ejercicios interactivos sin código (3 y 4)
 ├── actividades.css   # Estilos de los ejercicios interactivos
+├── tema.css          # Selector y colores del modo claro / oscuro
 ├── .gitignore        # Archivos que no se suben al repositorio
 └── README.md         # Este documento
 ```
@@ -195,7 +196,7 @@ AprendeAlgo/
 | 3. Ejecutor de código | `runnerCore`, `runUserCode` (Web Worker con tiempo límite) y `looksRecursive` |
 | 4. Visualizaciones | Diagrama de la plantilla (`templateSVG`), tabla de etapas y dibujo de caminos de montaña (`mountainSVG`) |
 | 5. Ejercicios | Arreglo `EXERCISES` con la definición completa de cada ejercicio de código |
-| 6. Interfaz | Inicio, pestañas, animaciones de la lección y de la práctica (en vivo), editor, pruebas y montaje de las actividades |
+| 6. Interfaz | Inicio, pestañas, animaciones de la lección y de la práctica (en vivo), editor, pistas y solución, pruebas, montaje de las actividades y tema claro / oscuro |
 | 7. Enrutador | Navegación por hash: `#/` (inicio) y `#/ejercicio/<id>` |
 
 ### Organización de `actividades.js`
@@ -216,11 +217,12 @@ AprendeAlgo/
 Las animaciones no están hechas a mano: se generan desde el código.
 
 1. `traceCode` ejecuta el código en un **Web Worker** con tiempo límite. Antes de llamar a la función, la reemplaza por una versión "envuelta" que registra cada llamada: sus argumentos, quién la llamó y lo que devuelve. Como las llamadas recursivas usan el mismo nombre, también pasan por el envoltorio.
-2. Con ese registro se arma el **árbol de llamadas** y una lista de eventos (entra una llamada, devuelve una llamada).
-3. `MotorView` dibuja el árbol y lo recorre evento por evento: la llamada actual, las que esperan a sus subproblemas, las que responden directo y lo que devuelve cada una. También muestra la pila de llamadas.
-4. Hay límites de llamadas y de profundidad: si se superan, se avisa que falta el caso base o que la entrada es muy grande.
+2. Además, después de cada instrucción del código se agrega una "sonda" que anota la línea ejecutada y el valor de las variables de esa llamada. Si el código no se puede instrumentar, se siguen solo las llamadas.
+3. Con ese registro se arma el **árbol de llamadas** y una lista de eventos (entra una llamada, se ejecuta una línea, devuelve una llamada).
+4. `MotorView` dibuja el árbol y lo recorre evento por evento: la llamada actual, las que esperan a sus subproblemas, las que responden directo y lo que devuelve cada una. Al lado muestra el código con la línea actual, las variables y la pila de llamadas.
+5. Hay límites de llamadas, de pasos y de profundidad: si se superan, se avisa que falta el caso base o que la entrada es muy grande.
 
-Cada ejercicio solo agrega cómo dibujar sus valores (`fmtCall` y `fmtRet`): cajas dentro de cajas en el ejercicio 1 y caminos de montaña en el ejercicio 2. En la práctica, la animación se vuelve a generar cada vez que el estudiante deja de escribir.
+Cada ejercicio solo agrega cómo dibujar sus valores (`fmtCall` y `fmtRet`), qué variable seguir dentro de cada llamada (`watch`) y el estilo: `"tpl"` (plantilla con nubes y flechas, con `parts` para separar lo que va directo de los subproblemas) en el ejercicio 1, y árbol con caminos de montaña en el ejercicio 2. En la práctica, la animación se vuelve a generar cada vez que el estudiante deja de escribir.
 
 ### Ejecución segura del código del usuario
 
@@ -254,7 +256,7 @@ Basta con agregar un objeto al arreglo `EXERCISES`. La interfaz (tarjeta, pesta�
   forbidFlat: false,
 
   lesson: () => `...HTML de la lección...`,
-  motor: { examples: [{ label, args }], defaultIndex, fmtCall(args), fmtRet(valor) },   // animación
+  motor: { examples: [{ label, args }], defaultIndex, fmtCall(args), fmtRet(valor), watch: ["salida"] },   // animación
   statement: `...HTML del enunciado...`,
   starter: `function nombreDeLaFuncion(x) {\n\n}`,
   solution: `...solución de referencia...`,
@@ -281,8 +283,8 @@ Ideas para las siguientes etapas:
 - [ ] Comparar "recursión ingenua" contra "recursión con memoización" en los ejercicios de código (cantidad de llamadas).
 - [ ] Editor con resaltado de sintaxis en vivo.
 - [ ] Más idiomas para las soluciones (por ejemplo, Python).
-- [ ] Modo oscuro.
-- [ ] Configurar las pistas para que solamente aparezcan luego de acabar todas las pistas
+- [x] Modo oscuro.
+- [x] Configurar las pistas para que solamente aparezcan luego de acabar todas las pistas
 - [ ] Agregar un boton que mande directamente al inicio para continuar con el siguiente ejercicio
 - [ ] Agregar mas ejercicios
 - [ ] Agregar mensajes ya sea de motivacion y/o halagos por realizar el ejercicio correspondiente

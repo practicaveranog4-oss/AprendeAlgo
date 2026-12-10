@@ -245,11 +245,11 @@ function templateSVG({ entrada, parts, salida }) {
 
   let s = `<svg class="tp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plantilla: Entrada, Divide, Resuelve, Combina, Salida">
     <defs>
-      <pattern id="tp-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#e4dfd2" stroke-width="1"/></pattern>
-      <marker id="tp-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+      <pattern id="tp-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" class="tp-gridln" stroke-width="1"/></pattern>
+      <marker id="tp-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="tp-ahd"/></marker>
       <marker id="tp-ahc" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8643a"/></marker>
     </defs>
-    <rect width="${W}" height="${H}" rx="12" fill="#f8f5ee"/>
+    <rect width="${W}" height="${H}" rx="12" class="tp-paper"/>
     <rect width="${W}" height="${H}" rx="12" fill="url(#tp-grid)"/>`;
 
   // Entrada
@@ -279,7 +279,7 @@ function templateSVG({ entrada, parts, salida }) {
       s += `<path d="M${x},${partY + 102} L${tx},${outTop - 10}" class="tp-comb" marker-end="url(#tp-ahc)"/>`;
     } else {
       const w = Math.max(40, tw(p.label) + 20);
-      s += `<rect x="${x - w / 2}" y="${partY - 16}" width="${w}" height="30" rx="8" fill="#fff" stroke="#e8643a" stroke-width="2"/>`;
+      s += `<rect x="${x - w / 2}" y="${partY - 16}" width="${w}" height="30" rx="8" class="tp-dirbox" stroke="#e8643a" stroke-width="2"/>`;
       s += `<text x="${x}" y="${partY + 4}" class="tp-txt dark">${esc(p.label)}</text>`;
       s += `<text x="${x + w / 2 + 6}" y="${partY + 4}" class="tp-cap">directo</text>`;
       s += `<path d="M${x},${partY + 20} L${tx},${outTop - 10}" class="tp-comb" marker-end="url(#tp-ahc)"/>`;
@@ -445,7 +445,7 @@ const EXERCISES = [
         },
       ])}`,
 
-    // Motor de animaciones: solo se indica cómo dibujar entradas y salidas
+    // Motor de animaciones: se dibuja con la plantilla (nubes, partes directas y flechas COMBINA)
     motor: {
       examples: [
         { label: "[1, [2, 3], 4]", args: [[1, [2, 3], 4]] },
@@ -453,8 +453,12 @@ const EXERCISES = [
         { label: "[[1, 2], [], [[3]]]", args: [[[1, 2], [], [[3]]]] },
       ],
       defaultIndex: 0,
-      fmtCall: (args) => `<span class="mt-fn">aplanar</span>${boxValue(args[0])}`,
-      fmtRet: (v) => boxValue(v),
+      style: "tpl",
+      watch: ["salida"],
+      // DIVIDE: cada número va directo a la salida; cada sub-arreglo es un subproblema
+      parts: (args) => (Array.isArray(args[0]) ? args[0].map((x) => (Array.isArray(x) ? { sub: true } : { direct: x })) : null),
+      fmtCall: (args) => `<span class="dc-in-txt">aplanar(${esc(show(args[0], 50))})</span>`,
+      fmtRet: (v) => `<code>${esc(show(v, 50))}</code>`,
     },
 
     statement: `
@@ -626,6 +630,7 @@ function aplanar(arr) {
         { label: "n = 3", args: [3] },
       ],
       defaultIndex: 1,
+      watch: ["salida"],
       fmtCall: (args) => {
         const n = args[0], s = typeof args[1] === "string" ? args[1] : "";
         return `<span class="mt-fn">generar</span><span class="mt-mtn">${mountainSVG(s, n)}<code>"${esc(s)}"</code></span>`;
@@ -812,7 +817,8 @@ function motorArgs(ex, name) {
 }
 
 function motorFor(ex, root) {
-  return new MotorView(root, { fnName: ex.fnName, fmtCall: ex.motor.fmtCall, fmtRet: ex.motor.fmtRet });
+  const m = ex.motor;
+  return new MotorView(root, { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, watch: m.watch, style: m.style, parts: m.parts });
 }
 
 /** Lección: la animación se genera desde el código de la solución de referencia. */
@@ -917,6 +923,12 @@ function updateHintButton(ex) {
   const btn = $("#btn-hint");
   btn.disabled = shown >= ex.hints.length;
   btn.textContent = shown >= ex.hints.length ? "💡 Sin más pistas" : `💡 Pista (${shown}/${ex.hints.length})`;
+  // La solución se desbloquea solo después de ver todas las pistas
+  const sol = $("#btn-solution");
+  const locked = shown < ex.hints.length;
+  sol.disabled = locked;
+  sol.textContent = locked ? "🔒 Ver solución" : "👁 Ver solución";
+  sol.title = locked ? `Se desbloquea al ver las ${ex.hints.length} pistas (llevas ${shown})` : "Ver la solución de referencia";
 }
 
 function initEditor() {
@@ -967,7 +979,11 @@ function initEditor() {
   $("#btn-solution").addEventListener("click", () => {
     const box = $("#solution-box");
     if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
-    if (!confirm("¿Seguro que quieres ver la solución? Intenta resolverlo antes; las pistas pueden ayudarte.")) return;
+    if (Progress.get(current.id).hints < current.hints.length) {
+      toast(`Primero revisa las ${current.hints.length} pistas 💡`);
+      return;
+    }
+    if (!confirm("¿Seguro que quieres ver la solución? Intenta resolverlo antes con las pistas que ya tienes.")) return;
     box.innerHTML = `
       <h3>Solución de referencia <button class="btn secondary small" id="btn-copy-sol">Copiar al editor</button></h3>
       <pre class="code"><code>${highlight(current.solution)}</code></pre>`;
@@ -1168,7 +1184,28 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+/* ---------- Tema claro / oscuro ---------- */
+const THEME_KEY = "aprendealgo-tema";
+
+function currentTheme() {
+  const t = document.documentElement.dataset.theme;
+  if (t) return t;
+  return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_KEY, t === "dark" ? "oscuro" : "claro"); } catch {}
+  $$("[data-theme-set]").forEach((b) => b.classList.toggle("on", b.dataset.themeSet === t));
+}
+
+function initTheme() {
+  setTheme(currentTheme());
+  $$("[data-theme-set]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeSet)));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
   initEditor();
 
   // Elegir la entrada de la animación (lección y práctica)

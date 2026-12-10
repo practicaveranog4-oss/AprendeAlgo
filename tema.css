@@ -1,0 +1,119 @@
+/* =========================================================
+   AprendeAlgo — Tema claro / oscuro
+   El tema se guarda en el navegador (localStorage) y se aplica
+   con el atributo data-theme="dark" en <html>.
+   ========================================================= */
+
+/* ---------- Selector en la barra superior ---------- */
+.topbar-right { display: flex; align-items: center; gap: 1rem; }
+.theme-switch { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); }
+.theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .28rem .7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+@media (max-width: 640px) {
+  .theme-switch button span { display: none; }
+  .topbar-right { gap: .6rem; }
+}
+
+/* ---------- Modo oscuro ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10131c;
+  --surface: #191d2a;
+  --surface-2: #232838;
+  --border: #2e3447;
+  --text: #e6e8f0;
+  --muted: #9aa1b8;
+  --primary: #8b8bf5;
+  --primary-dark: #a5a5ff;
+  --primary-soft: #272a4d;
+  --success: #4ade80;
+  --success-soft: #15301f;
+  --danger: #f87171;
+  --danger-soft: #3a1a1d;
+  --warning: #fbbf24;
+  --warning-soft: #362712;
+  --code-bg: #0b0d14;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .35);
+
+  --mt-paper: #161a25;
+  --mt-grid: #212636;
+  --mt-cloud: #5f7777;
+  --mt-line: #b8c4cc;
+  --mt-out: #3d4b4b;
+  --mt-out-root: #1f4d4d;
+  --mt-chip: #232838;
+}
+
+html[data-theme="dark"] .topbar { background: rgba(16, 19, 28, .9); }
+html[data-theme="dark"] .theme-switch button.on { background: var(--primary-soft); color: var(--primary-dark); }
+
+/* Lección y motor */
+html[data-theme="dark"] .note.dp { background: #12302c; }
+html[data-theme="dark"] .pill.in { background: #24393a; color: #b9d3d3; }
+html[data-theme="dark"] .pill.divide { background: #2a2f3d; color: #d5dae6; }
+html[data-theme="dark"] .pill.combina,
+html[data-theme="dark"] .tag.inter,
+html[data-theme="dark"] .mt-direct .dc-item { background: #3d2219; color: #ffa184; }
+html[data-theme="dark"] .mt-direct { background: var(--surface); }
+html[data-theme="dark"] .mt-direct-lbl { color: #ff9a76; }
+html[data-theme="dark"] .mt-links .lbl { fill: #ff8a80; }
+html[data-theme="dark"] .mt-var.changed { background: #3b3410; }
+html[data-theme="dark"] .mt-node.waiting > .mt-call { background: var(--surface); color: var(--text); }
+html[data-theme="dark"] .mt-node.tpl.waiting > .tp-cloud { background: #3a4a4a; color: var(--text); }
+html[data-theme="dark"] .mt-watch { background: #33210f; border-color: #c2621f; }
+html[data-theme="dark"] .mt-watch > span { color: #fdba74; }
+html[data-theme="dark"] .mt-mtn { background: #e8ecf3; }
+html[data-theme="dark"] .mtn-ground { stroke: #64748b; }
+html[data-theme="dark"] .mtn-card.ok { border-color: #166534; background: #12291b; }
+html[data-theme="dark"] .mtn-card.no { border-color: #7f1d1d; background: #2d1517; }
+
+/* Actividades (mochila y gatos) */
+html[data-theme="dark"] .act-msg.good { color: #bbf7d0; }
+html[data-theme="dark"] .act-msg.bad { color: #fecaca; }
+html[data-theme="dark"] .pk-zone { border-color: #475569; }
+html[data-theme="dark"] .pk-shelf { background: repeating-linear-gradient(0deg, #1b2130 0 54px, #2a3142 54px 58px); }
+html[data-theme="dark"] .pk-bag { border-color: #7c6bd6; background: linear-gradient(180deg, #221d3d, #2a2350); }
+html[data-theme="dark"] .pk-bag .pk-item { border-color: #7c6bd6; }
+html[data-theme="dark"] .pk-zone-lbl { color: #b6c0d2; }
+html[data-theme="dark"] .ks-meter { background: #2e3447; }
+html[data-theme="dark"] .bp-testbag { border-color: #7c6bd6; background: #221d3d; }
+html[data-theme="dark"] .cats-board-wrap { background: linear-gradient(180deg, #13263a 0%, #172b3d 55%, #13301f 56%, #17391f 100%); }
+html[data-theme="dark"] .cat { background: var(--surface); }
+html[data-theme="dark"] .cat-iv { color: #b6c0d2; }
+html[data-theme="dark"] .cat.s-fed { background: #15301f; }
+html[data-theme="dark"] .cat.s-over,
+html[data-theme="dark"] .cat.s-angry { background: #3a1a1d; }
+html[data-theme="dark"] .cat-x { color: #f87171; }
+html[data-theme="dark"] .stone.flag { background: #2a2f3d; }
+html[data-theme="dark"] .stone.is-next .stone-tag { background: #3a2412; color: #fdba74; }
+html[data-theme="dark"] .stone.is-skip .stone-tag { background: #172a4a; color: #93c5fd; }
+html[data-theme="dark"] .stone.is-cur .stone-tag { background: #2b2150; color: #c4b5fd; }
+html[data-theme="dark"] .stone.is-ghost .stone-tag { background: #3b1730; color: #f9a8d4; }
+html[data-theme="dark"] .g-row span { background: var(--surface-2); }
+html[data-theme="dark"] .g-row span:first-child,
+html[data-theme="dark"] .g-row.g-head span { background: none; }
+html[data-theme="dark"] .g-row span.filled { background: #15301f; color: #86efac; }
+
+/* Diagrama de la plantilla */
+html[data-theme="dark"] .tp-div { stroke: var(--mt-line); }
+html[data-theme="dark"] .tp-ahd { fill: var(--mt-line); }
+html[data-theme="dark"] .tp-cap { fill: #a5b0bb; }
+html[data-theme="dark"] .tp-lbl { fill: #ff8a80; }
+
+/* Mensajes emergentes: colores invertidos para que se lean sobre el fondo oscuro */
+html[data-theme="dark"] .toast { background: #e6e8f0; color: #10131c; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
