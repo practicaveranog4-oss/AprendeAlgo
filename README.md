@@ -1,11 +1,11 @@
 # AprendeAlgo
 
-Aplicación web educativa para **aprender a resolver y visualizar problemas de algoritmos**, con foco en recursión, backtracking y programación dinámica.
+Aplicación web educativa para **aprender a resolver y visualizar problemas de algoritmos**, con foco en recursión, backtracking, programación dinámica, divide y vencerás y análisis de complejidad.
 
 Cada ejercicio sigue el mismo camino:
 
 1. **Aprende el algoritmo:** una lección breve explica la técnica que se necesita, con preguntas de comprobación y, en los ejercicios de código, una **animación generada automáticamente a partir del código** de la solución.
-2. **Resuelve el ejercicio:** según el tipo de ejercicio, el usuario escribe su propia solución (y ve cómo se arma la animación mientras escribe), o resuelve una **actividad interactiva sin escribir código** que lo guía a deducir la función de recurrencia.
+2. **Resuelve el ejercicio:** según el tipo de ejercicio, el usuario escribe su propia solución (y ve cómo se arma la animación mientras escribe), o resuelve una **actividad interactiva sin escribir código** que lo guía a deducir la función de recurrencia, a recorrer las fases de divide y vencerás o a provocar el mejor y el peor caso de un algoritmo.
 
 > La pestaña de práctica permanece bloqueada 🔒 hasta que el usuario revisa la lección y pulsa **"Entendido"**. Así se asegura que siempre conozca el algoritmo antes de intentar el ejercicio.
 
@@ -26,16 +26,16 @@ Cada ejercicio sigue el mismo camino:
 
 ## Estado actual del proyecto
 
-**Versión 0.4: animación línea por línea, modo claro / oscuro y solución bloqueada por pistas** (sobre la versión 0.3, que aplicó el feedback del profesor con el motor de animaciones y la deducción guiada de la recurrencia). Lo que está hecho:
+**Versión 0.5: ejercicios de QuickSort (divide y vencerás) y de análisis de complejidad** (sobre la versión 0.4, que agregó la animación línea por línea, el modo claro / oscuro y la solución bloqueada por pistas). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
-| Página de inicio | Tarjetas de los 4 ejercicios con etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
+| Página de inicio | Tarjetas de los 6 ejercicios con etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
 | Lecciones | Explicación breve de la técnica, tabla de etapas y preguntas rápidas con retroalimentación. Las lecciones de los ejercicios interactivos no muestran la fórmula: el estudiante la deduce jugando. |
 | Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y **cada línea que se ejecuta** con el valor de sus variables, y arma solo el **árbol de llamadas**. Muestra el código con la línea actual resaltada, el panel de variables (marca la que acaba de cambiar), la pila de llamadas y un mensaje por paso que explica qué ocurre. Reproducir y pausar, avanzar y retroceder, barra de pasos y velocidad. Se usa en la lección (con la solución) y en la práctica (con el código del estudiante, **mientras escribe**). |
 | Editor de código | Números de línea, tecla `Tab` para indentar, sangría automática al pulsar `Enter` y `Ctrl + Enter` para ejecutar. El código se guarda automáticamente. |
 | Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `console.log` aparece en una consola. |
-| Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. |
+| Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. Ejercicio 5: QuickSort con fichas, pivote, caso base, portales recursivos y un árbol de recursión que se puede sabotear. Ejercicio 6: máquinas iterativas (Euclides y búsqueda lineal) conectadas a un osciloscopio que grafica las mediciones contra Ω(1), O(log n), Θ(n) y O(n²). |
 | Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una. La solución de referencia queda **bloqueada 🔒 hasta ver las 3 pistas** y luego pide confirmación. Botón de pista en la mochila y en los gatos. |
 | Entrada personalizada | El usuario puede ejecutar su función con su propia entrada y compararla con el resultado correcto. |
 | Seguridad del código del usuario | Se ejecuta en un *Web Worker* con un **límite de 3 segundos**, así un bucle infinito no congela la página. Se detecta el desbordamiento de pila (falta de caso base). |
@@ -93,6 +93,9 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
      - Si te atascas, usa **💡 Pista**. Después de ver las 3 pistas se desbloquea **👁 Ver solución**, como último recurso.
      - Prueba casos propios en **"🧪 Prueba con tu propia entrada"**.
    - **Ejercicios interactivos (3 y 4):** juega la Etapa A, responde las preguntas y juega los mini-juegos de la Etapa B, y arma la fórmula en la Etapa C arrastrando bloques. No hay que escribir código.
+   - **Ejercicio 5:** ordena una lista en la mesa (pivote, bandejas, sello o portal, riel) y luego sabotea el árbol de recursión cambiando la entrada y el pivote.
+   - **Ejercicio 6:** gira los engranajes de Euclides y busca en los cofres hasta cumplir las misiones de mejor y peor caso; tus mediciones aparecen en el osciloscopio.
+   - En las actividades se puede **arrastrar** cada pieza o hacer **clic en la pieza y luego en su destino**.
 4. Cuando pasas todas las pruebas o completas la actividad, el ejercicio queda marcado como **✓ Resuelto**.
 
 > Para empezar de cero, borra los datos del sitio en el navegador o ejecuta `localStorage.clear()` en la consola de desarrollador (F12).
@@ -169,6 +172,31 @@ V(c, i) = max( V(c, i+1) , V(c − wᵢ, i+1) + vᵢ )      V(c, n+1) = 0
 G(i) = max( G(i + 1) , G(next(i)) + c(i) )      G(n + 1) = 0
 ```
 
+### Ejercicio 5: El Taller de QuickSort (interactivo)
+
+- **Técnica:** divide y vencerás y árbol de recursión. Dificultad: media.
+- **Objetivo:** comprender las tres fases de QuickSort (**Dividir** con pivote, **Resolver** confiando en las llamadas recursivas y **Combinar**), reconocer el caso base (n ≤ 1) y ver cómo la elección del pivote cambia el árbol entre O(n log n) y O(n²).
+- **Escenario:** fichas numéricas desordenadas, por ejemplo `[27, 38, 12, 39, 27, 16]` o `[5, 3, 8, 1, 9, 2, 7]`.
+
+**Etapa A, la Mesa de Divide y Vencerás:**
+- **Dividir:** el usuario arrastra la 👑 **Corona de Pivote** sobre una ficha (o usa el pivote fijo, el primer elemento) y reparte las demás fichas en la **Sublista Menor** (< pivote) o la **Sublista Mayor** (≥ pivote). Si la suelta en la bandeja equivocada, la ficha rebota con una vibración.
+- **Resolver:** cada sublista muestra su tamaño k. Con k ≤ 1 se le pone el ✅ **Sello de Caso Base**; con k > 1 se arrastra a un 🌀 **Portal Recursivo**, que la devuelve ordenada (se confía en la llamada recursiva).
+- **Combinar:** los tres bloques se encajan en el riel en orden: **[Menor] + [Pivote] + [Mayor]**.
+
+**Etapa B, el Saboteador del Árbol de Recursión:** 8 fichas, entrada **Aleatoria** o **Ya ordenada** y pivote **Primer elemento** o **Elemento central**. El árbol se dibuja nivel por nivel, con la altura, las comparaciones y su comparación con n log₂ n y n². Misiones: un árbol **balanceado** de log₂ n + 1 niveles (O(n log n)) y una **escalera** de n niveles (O(n²)). Termina con preguntas guiadas.
+
+### Ejercicio 6: El Saboteador de Complejidad (interactivo)
+
+- **Técnica:** análisis temporal de algoritmos iterativos. Dificultad: media.
+- **Objetivo:** experimentar la diferencia entre mejor caso (**Ω**), peor caso (**O**) y cota ajustada (**Θ**) buscando entradas adversarias.
+- **Escenario:** un laboratorio con dos máquinas conectadas a un **osciloscopio asintótico** que grafica cada medición contra las curvas Ω(1), O(log n), Θ(n) y O(n²).
+
+**Reto A, Engranajes de Euclides (MCD):** dos engranajes con A y B (hasta 50) que giran una vuelta por cada `A, B = B, A % B` hasta que `B = 0`. Misiones: el **mejor caso** Ω(1), terminar en 1 vuelta (por ejemplo A = B), y el **peor caso** O(log B), el máximo de vueltas posible (7, por ejemplo con los Fibonacci consecutivos 34 y 21).
+
+**Reto B, Sabotaje a la Búsqueda Lineal:** una fila de n cofres (n entre 1 y 20). El usuario arrastra la 🔑 a un cofre (primero, medio, último) o **fuera del arreglo** y pulsa Buscar; un contador muestra los pasos. Misiones: 3 puntos sobre la **línea plana** Ω(1) y 3 puntos sobre la **pendiente máxima** O(n), con distintos valores de n.
+
+**Conclusión:** preguntas guiadas sobre cuándo se usa Ω, O y Θ.
+
 ---
 
 ## Estructura del proyecto
@@ -182,6 +210,8 @@ AprendeAlgo/
 ├── motor.css         # Estilos del árbol de llamadas
 ├── actividades.js    # Ejercicios interactivos sin código (3 y 4)
 ├── actividades.css   # Estilos de los ejercicios interactivos
+├── actividades2.js   # Ejercicios interactivos 5 y 6 (QuickSort y complejidad)
+├── actividades2.css  # Estilos de los ejercicios 5 y 6
 ├── tema.css          # Selector y colores del modo claro / oscuro
 ├── .gitignore        # Archivos que no se suben al repositorio
 └── README.md         # Este documento
@@ -207,6 +237,15 @@ AprendeAlgo/
 | `Pack` y `Backpack` | Ejercicio 3: mini-juego de la mochila (arrastrar y soltar), etapas A, B y C, y simulación de fórmulas incorrectas (`bpSimulate`) |
 | `catsModel` y `Cats` | Ejercicio 4: cálculo de `c(i)`, `next(i)` y `G(i)`, tablero de piedras, senderos recortados, ensamblador de la ecuación y animación de fórmulas incorrectas |
 | Definición | Agrega los ejercicios 3 y 4 al arreglo `EXERCISES` |
+
+### Organización de `actividades2.js`
+
+| Parte | Contenido |
+|---|---|
+| `DragKit` | Arrastrar y soltar con alternativa de clic (clic en la pieza y luego en el destino) |
+| `qsSplit`, `qsTree` y `QuickSort` | Ejercicio 5: partición con pivote, árbol de recursión por niveles (altura y comparaciones), mesa de la Etapa A y saboteador de la Etapa B |
+| `euclidSteps`, `gearSVG`, `oscSVG` y `Complexity` | Ejercicio 6: vueltas de Euclides, dibujo de engranajes, osciloscopio con curvas teóricas, búsqueda lineal en cofres y preguntas de conclusión |
+| Definición | Agrega los ejercicios 5 y 6 al arreglo `EXERCISES` |
 
 ---
 
@@ -236,7 +275,7 @@ Cada ejercicio solo agrega cómo dibujar sus valores (`fmtCall` y `fmtRet`), qu�
 
 ### Ejercicios interactivos
 
-Los ejercicios con `type: "interactive"` no usan el editor: la pestaña de práctica muestra la actividad del ejercicio, que se monta con `activity.mount(contenedor, api)`. Cada actividad calcula internamente la solución óptima para validar las jugadas del usuario y simula las fórmulas incorrectas para mostrar sus errores. Cuando se completa llama a `api.solved()` para marcar el ejercicio como resuelto.
+Los ejercicios con `type: "interactive"` no usan el editor: la pestaña de práctica muestra la actividad del ejercicio, que se monta con `activity.mount(contenedor, api)`. Cada actividad calcula internamente la respuesta correcta para validar las jugadas del usuario (la solución óptima, la sublista correcta de cada ficha, el árbol de recursión o el número de vueltas y pasos) y explica cada error. Cuando se completa llama a `api.solved()` para marcar el ejercicio como resuelto.
 
 ---
 
@@ -293,6 +332,6 @@ Ideas para las siguientes etapas:
 
 - HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks ni librerías.
 - Web Workers para ejecutar el código del usuario de forma aislada.
-- SVG para dibujar el diagrama de la plantilla y los caminos de montaña.
+- SVG para dibujar el diagrama de la plantilla, los caminos de montaña, los engranajes y el osciloscopio.
 - Arrastrar y soltar (*drag and drop*) de HTML5 para las actividades interactivas.
 - `localStorage` para guardar el progreso.
