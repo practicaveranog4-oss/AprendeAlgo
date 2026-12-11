@@ -748,22 +748,47 @@ let current = null; // ejercicio abierto
 
 /* ---------- 6.1 Inicio ---------- */
 
+/** Categorías de la portada: cada ejercicio va en la tabla de su categoría. */
+const CATEGORIES = [
+  { icon: "🔁", title: "Algoritmos recursivos", focus: "Caso base + llamada recursiva (divide y vencerás)", ids: ["aplanar", "parentesis", "quicksort"] },
+  { icon: "🧮", title: "Programación dinámica", focus: "Subestructura óptima + función de recurrencia", ids: ["mochila", "gatos"] },
+  { icon: "⏱️", title: "Algoritmos iterativos", focus: "Bucle invariante + complejidad temporal", ids: ["complejidad"] },
+];
+
+function exerciseCard(ex) {
+  const p = Progress.get(ex.id);
+  const status = p.solved
+    ? `<span class="status solved">✓ Resuelto</span>`
+    : p.lessonDone
+      ? `<span class="status learned">Lección vista</span>`
+      : `<span class="status">Nuevo</span>`;
+  return `
+    <a class="ex-card" href="#/ejercicio/${ex.id}">
+      <div class="ex-card-top"><span class="ex-card-num">Ejercicio ${ex.num}</span>${status}</div>
+      <h3>${ex.title}</h3>
+      <p>${ex.summary}</p>
+      <div class="tags">${ex.tags.map((t) => `<span class="tag ${t.cls || ""}">${t.text}</span>`).join("")}</div>
+      <span class="go">${p.solved ? "Repasar" : p.lessonDone ? "Continuar" : "Comenzar"} →</span>
+    </a>`;
+}
+
 function renderHome() {
-  $("#exercise-cards").innerHTML = EXERCISES.map((ex) => {
-    const p = Progress.get(ex.id);
-    const status = p.solved
-      ? `<span class="status solved">✓ Resuelto</span>`
-      : p.lessonDone
-        ? `<span class="status learned">Lección vista</span>`
-        : `<span class="status">Nuevo</span>`;
+  const byId = Object.fromEntries(EXERCISES.map((ex) => [ex.id, ex]));
+  const used = new Set(CATEGORIES.flatMap((c) => c.ids));
+  const others = EXERCISES.filter((ex) => !used.has(ex.id)).map((ex) => ex.id);
+  const groups = others.length ? [...CATEGORIES, { icon: "📚", title: "Otros ejercicios", focus: "", ids: others }] : CATEGORIES;
+  $("#exercise-cards").innerHTML = groups.map((c) => {
+    const list = c.ids.map((id) => byId[id]).filter(Boolean);
+    if (!list.length) return "";
+    const solved = list.filter((ex) => Progress.get(ex.id).solved).length;
     return `
-      <a class="ex-card" href="#/ejercicio/${ex.id}">
-        <div class="ex-card-top"><span class="ex-card-num">Ejercicio ${ex.num}</span>${status}</div>
-        <h3>${ex.title}</h3>
-        <p>${ex.summary}</p>
-        <div class="tags">${ex.tags.map((t) => `<span class="tag ${t.cls || ""}">${t.text}</span>`).join("")}</div>
-        <span class="go">${p.solved ? "Repasar" : p.lessonDone ? "Continuar" : "Comenzar"} →</span>
-      </a>`;
+      <section class="ex-cat">
+        <header class="ex-cat-head">
+          <div><h2>${c.icon} ${c.title}</h2>${c.focus ? `<p>${c.focus}</p>` : ""}</div>
+          <span class="ex-cat-count">${solved} / ${list.length} resueltos</span>
+        </header>
+        <div class="cards">${list.map(exerciseCard).join("")}</div>
+      </section>`;
   }).join("");
 }
 

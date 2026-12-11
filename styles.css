@@ -127,6 +127,12 @@ a { color: var(--primary); }
 .hero h1 { font-size: 2.1rem; }
 .hero p { color: var(--muted); font-size: 1.05rem; }
 
+.cats { display: flex; flex-direction: column; gap: 1.6rem; }
+.ex-cat { padding: 1.1rem 1.2rem 1.3rem; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-2); }
+.ex-cat-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .4rem 1rem; margin-bottom: 1rem; padding-bottom: .7rem; border-bottom: 2px solid var(--border); }
+.ex-cat-head h2 { margin: 0; font-size: 1.3rem; }
+.ex-cat-head p { margin: .2rem 0 0; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.ex-cat-count { font-size: .82rem; font-weight: 700; color: var(--muted); }
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));

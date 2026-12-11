@@ -8,7 +8,8 @@
          que dan O(n log n) o el peor caso O(n²).
 
    6. El Saboteador de Complejidad (iterativo y análisis temporal)
-      A. Engranajes de Euclides (MCD): mejor caso Ω(1) y peor O(log B).
+      A. Euclides (MCD): el invariante (rectángulo que se corta en cuadrados)
+         y la complejidad (vueltas, mejor caso Ω(1) y peor O(log B)).
       B. Sabotaje a la búsqueda lineal: Ω(1) y O(n).
       Un osciloscopio grafica las iteraciones contra las curvas teóricas.
 
@@ -84,7 +85,7 @@ const listTxt = (a) => `[${a.join(", ")}]`;
 
 /* ===================== 5. EL TALLER DE QUICKSORT ===================== */
 
-const QS_LISTS = [[27, 38, 12, 39, 27, 16], [5, 3, 8, 1, 9, 2, 7]];
+const QS_LISTS = [[27, 38, 12, 39, 27, 16, 40], [5, 3, 8, 1, 9, 2, 7]];
 
 /** Particiona como en las bandejas: menores a la izquierda y mayores o iguales a la derecha (sin cambiar el orden). */
 function qsSplit(vals, pi) {
@@ -110,6 +111,60 @@ function qsTree(vals, mode) {
   };
   go(vals, 0);
   return { levels, height: levels.length, comps };
+}
+
+/** Árbol de recursión de QuickSort como estructura: cada nodo tiene sus dos hijos (Menor y Mayor). */
+function qsBuild(vals, mode) {
+  if (vals.length <= 1) return { vals, base: true, kids: [] };
+  const pi = mode === "first" ? 0 : Math.floor((vals.length - 1) / 2);
+  const { p, L, R } = qsSplit(vals, pi);
+  return { vals, pi, p, kids: [qsBuild(L, mode), qsBuild(R, mode)] };
+}
+
+/** Dibuja el árbol de recursión en SVG: nodos = llamadas, aristas = llamadas recursivas. */
+function qsTreeSVG(root, height) {
+  const C = 22, NH = 28, LH = 64, GAP = 12, PADL = 56, PADT = 10;
+  const w = (nd) => (nd.vals.length ? nd.vals.length * C + 8 : 30);
+  const measure = (nd) => {
+    nd.w = w(nd);
+    nd.kids.forEach(measure);
+    nd.sw = Math.max(nd.w, nd.kids.reduce((a, k) => a + k.sw, 0) + GAP * Math.max(0, nd.kids.length - 1));
+  };
+  measure(root);
+  let maxD = 0;
+  const place = (nd, x0, d) => {
+    nd.d = d;
+    maxD = Math.max(maxD, d);
+    nd.x = x0 + nd.sw / 2;
+    nd.y = PADT + d * LH;
+    const inner = nd.kids.reduce((a, k) => a + k.sw, 0) + GAP * Math.max(0, nd.kids.length - 1);
+    let x = x0 + (nd.sw - inner) / 2;
+    nd.kids.forEach((k) => { place(k, x, d + 1); x += k.sw + GAP; });
+  };
+  place(root, PADL, 0);
+  const W = PADL + root.sw + 8, H = PADT + maxD * LH + NH + 8;
+  let edges = "", nodes = "", lbl = "";
+  for (let d = 0; d < height; d++) lbl += `<text x="4" y="${PADT + d * LH + NH / 2 + 4}" class="sb-lv">nivel ${d + 1}</text>`;
+  const walk = (nd) => {
+    nd.kids.forEach((k, i) => {
+      const x1 = nd.x, y1 = nd.y + NH, x2 = k.x, y2 = k.y;
+      edges += `<path d="M${x1},${y1} C${x1},${y1 + 22} ${x2},${y2 - 22} ${x2},${y2}" class="sb-edge" style="animation-delay:${k.d * 0.12}s"/>`;
+      edges += `<text x="${(x1 + x2) / 2 + (i ? 8 : -8)}" y="${(y1 + y2) / 2 + 4}" class="sb-elbl" text-anchor="${i ? "start" : "end"}" style="animation-delay:${k.d * 0.12}s">${i ? "≥" : "&lt;"} ${nd.p}</text>`;
+      walk(k);
+    });
+    const x0 = nd.x - nd.w / 2;
+    let g = `<g class="sb-nd ${nd.base ? "base" : ""} ${nd.vals.length ? "" : "empty"}" style="animation-delay:${nd.d * 0.12}s">
+      <rect x="${x0}" y="${nd.y}" width="${nd.w}" height="${NH}" rx="7"/>`;
+    if (!nd.vals.length) g += `<text x="${nd.x}" y="${nd.y + NH / 2 + 4}" class="sb-v">[ ]</text>`;
+    nd.vals.forEach((v, i) => {
+      const cx = x0 + 4 + i * C;
+      if (i === nd.pi && !nd.base) g += `<rect x="${cx + 1}" y="${nd.y + 3}" width="${C - 2}" height="${NH - 6}" rx="4" class="sb-pv"/>`;
+      g += `<text x="${cx + C / 2}" y="${nd.y + NH / 2 + 4}" class="sb-v ${i === nd.pi && !nd.base ? "pv" : ""}">${v}</text>`;
+    });
+    nodes += g + `</g>`;
+  };
+  walk(root);
+  return `<svg class="sb-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Árbol de recursión">${lbl}${edges}${nodes}</svg>`;
 }
 
 const QS_INPUTS = { random: [4, 7, 2, 6, 1, 8, 3, 5], sorted: [1, 2, 3, 4, 5, 6, 7, 8] };
@@ -226,7 +281,7 @@ const QuickSort = {
         <button class="btn ghost small qs-fixed">📌 Usar pivote fijo (primer elemento)</button>`;
     } else if (s.phase === "solve") {
       tools.innerHTML = `<div class="qs-seal" draggable="true" data-drag="seal:0">✅ Sello de Caso Base <small>(k ≤ 1)</small></div>
-        ${[1, 2].map((k) => `<div class="qs-portal" data-drop="portal:${k}"><span>🌀</span>Portal Recursivo ${k}<small>suelta aquí una sublista con k &gt; 1</small></div>`).join("")}`;
+        <div class="qs-portal" data-drop="portal:0"><span>🌀</span>Portal Recursivo<small>suelta aquí cada sublista con k &gt; 1 (una a la vez)</small></div>`;
     } else tools.innerHTML = "";
     const fixed = $(".qs-fixed", box);
     if (fixed) fixed.onclick = () => this.setPivot(s.top[0]);
@@ -292,7 +347,7 @@ const QuickSort = {
         s.phase = "solve";
         this.render();
         return this.say(`✂️ <b>Dividido.</b> Quedaron dos subproblemas del mismo tipo, más pequeños: Menor con k = ${s.L.length} y Mayor con k = ${s.R.length}.
-          <br><b>Fase 2 · Resolver.</b> Si una sublista tiene k ≤ 1 ya está ordenada: ponle el ✅ <b>Sello de Caso Base</b>. Si tiene k &gt; 1, arrástrala a un 🌀 <b>Portal Recursivo</b>.`);
+          <br><b>Fase 2 · Resolver.</b> Si una sublista tiene k ≤ 1 ya está ordenada: ponle el ✅ <b>Sello de Caso Base</b>. Si tiene k &gt; 1, arrástrala al 🌀 <b>Portal Recursivo</b>: las dos mitades se resuelven igual, con la misma llamada.`);
       }
       this.render();
       return this.say(`✔ ${v} va en la Sublista ${good === "L" ? "Menor" : "Mayor"}. Quedan ${plural(s.top.length, "ficha", "fichas")} en la bandeja.`);
@@ -301,7 +356,7 @@ const QuickSort = {
       if (src.kind === "seal" && dst.kind === "tray") {
         const side = dst.id, k = s[side].length;
         if (s.st[side]) return;
-        if (k > 1) { bounce(dEl); return this.say(`🚫 No es caso base: la Sublista ${side === "L" ? "Menor" : "Mayor"} tiene k = ${k} fichas y puede estar desordenada. Hay que resolverla con un 🌀 Portal Recursivo.`, "bad"); }
+        if (k > 1) { bounce(dEl); return this.say(`🚫 No es caso base: la Sublista ${side === "L" ? "Menor" : "Mayor"} tiene k = ${k} fichas y puede estar desordenada. Hay que resolverla con el 🌀 Portal Recursivo.`, "bad"); }
         s.st[side] = "base";
         s.sorted[side] = s[side].map((id) => s.tiles[id].v);
         this.render();
@@ -416,11 +471,7 @@ const QuickSort = {
     sec.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x.dataset.mode === b.mode));
     const vals = QS_INPUTS[b.input], n = vals.length;
     const t = qsTree(vals, b.mode);
-    $(".sb-tree", sec).innerHTML = t.levels.map((lv, d) => `
-      <div class="sb-level" style="animation-delay:${d * 0.12}s">
-        <span class="sb-depth">nivel ${d + 1}</span>
-        <div class="sb-groups">${lv.map((nd) => `<div class="sb-node ${nd.base ? "base" : ""}">${nd.vals.map((v, i) => `<span class="${i === nd.pi && !nd.base ? "pv" : ""}">${v}</span>`).join("")}</div>`).join("")}</div>
-      </div>`).join("");
+    $(".sb-tree", sec).innerHTML = qsTreeSVG(qsBuild(vals, b.mode), t.height);
     const lg = Math.log2(n);
     const bar = (lbl, val, max, cls) => `<div class="sb-bar ${cls}"><span>${lbl}</span><div><i style="width:${Math.min(100, (val / max) * 100)}%"></i></div><b>${val}</b></div>`;
     $(".sb-side", sec).innerHTML = `
@@ -429,7 +480,7 @@ const QuickSort = {
       ${bar("n log₂ n", n * lg, n * n, "nlogn")}
       ${bar("tu árbol", t.comps, n * n, "you")}
       ${bar("n²", n * n, n * n, "n2")}
-      <p class="muted small">👑 dorado = pivote de cada llamada · verde = caso base (k = 1)</p>`;
+      <p class="muted small">Cada nodo es una llamada a quicksort y cada flecha una llamada recursiva (izquierda: Menor, derecha: Mayor). 👑 dorado = pivote · verde = caso base (k ≤ 1)</p>`;
     const msg = $(".sb-msg", sec);
     let html, kind = "";
     if (t.height === n) {
@@ -500,20 +551,23 @@ const EUCLID_WORST = (() => {
 const PHI = (1 + Math.sqrt(5)) / 2;
 const CHEST_VALS = [14, 3, 27, 8, 41, 19, 5, 33, 12, 46, 21, 7, 38, 16, 29, 2, 44, 10, 35, 24];
 
-/** Dibuja un engranaje con dientes y un número al centro. */
-function gearSVG(r, teeth, label, cls) {
-  const pts = [];
-  for (let i = 0; i < teeth * 2; i++) {
-    const a = (Math.PI * i) / teeth;
-    const rr = i % 2 ? r : r + 9;
-    const da = Math.PI / teeth / 3;
-    pts.push(`${(rr * Math.cos(a - da)).toFixed(1)},${(rr * Math.sin(a - da)).toFixed(1)}`, `${(rr * Math.cos(a + da)).toFixed(1)},${(rr * Math.sin(a + da)).toFixed(1)}`);
+/**
+ * Euclides como rectángulo: en cada vuelta se cortan los cuadrados de lado B que caben en el rectángulo A×B
+ * y queda un rectángulo B×(A % B). Devuelve las piezas de cada vuelta y el rectángulo que queda.
+ */
+function euclidCuts(A, B) {
+  const steps = [];
+  let x = 0, y = 0, w = A, h = B;
+  while (w > 0 && h > 0) {
+    const side = Math.min(w, h), q = Math.floor(Math.max(w, h) / side), sq = [];
+    for (let i = 0; i < q; i++) sq.push(w >= h ? { x: x + i * side, y, s: side } : { x, y: y + i * side, s: side });
+    steps.push({ region: { x, y, w, h }, sq });
+    if (w >= h) { x += q * side; w -= q * side; } else { y += q * side; h -= q * side; }
   }
-  const s = r * 2 + 24;
-  return `<svg class="gear ${cls}" viewBox="${-s / 2} ${-s / 2} ${s} ${s}" width="${s}" height="${s}">
-    <g class="gear-rot"><polygon points="${pts.join(" ")}"/><circle r="${r * 0.62}" class="gear-hole"/></g>
-    <text y="7" class="gear-txt">${label}</text></svg>`;
+  return steps;
 }
+
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 /**
  * Osciloscopio: grafica los puntos medidos contra curvas teóricas.
@@ -557,35 +611,47 @@ const Complexity = {
   mount(host, api) {
     this.host = host;
     this.api = api;
-    this.a = { A: 30, B: 12, pts: [], best: false, worst: false, busy: false };
+    this.a = { A: 30, B: 12, k: 0, pts: [], inv: false, best: false, worst: false, busy: false };
     this.bs = { n: 8, pts: [], flat: new Set(), slope: new Set(), busy: false, target: null };
     host.innerHTML = `
       <div class="act act-cx">
         <div class="act-head card">
           <div>
             <h3>🧪 El Laboratorio del Saboteador</h3>
-            <p>Dos máquinas iterativas conectadas a un <b>osciloscopio asintótico</b>. Busca las entradas que dan el <b>mejor caso</b> y el <b>peor caso</b>
-            y mira dónde caen tus mediciones respecto de las curvas Ω(1), O(log n), Θ(n) y O(n²).</p>
+            <p>Dos algoritmos iterativos. En Euclides miras por separado <b>por qué funciona</b> (el invariante) y <b>cuánto tarda</b> (la complejidad).
+            Luego saboteas la búsqueda lineal. Las mediciones caen en un <b>osciloscopio</b> con las curvas Ω(1), O(log n), Θ(n) y O(n²).</p>
           </div>
         </div>
         <section class="card" id="cx-a">
-          <h3>Reto A · Engranajes de Euclides (MCD)</h3>
-          <p class="muted">La máquina repite <code>A, B = B, A % B</code> hasta que <code>B = 0</code>. Cada repetición es una <b>vuelta</b>.</p>
-          <div class="cx-grid">
-            <div>
-              <div class="eu-controls">
-                <label>A <input type="range" min="1" max="${EUCLID_MAX}" value="${this.a.A}" data-eu="A"><b class="eu-val" data-v="A">${this.a.A}</b></label>
-                <label>B <input type="range" min="1" max="${EUCLID_MAX}" value="${this.a.B}" data-eu="B"><b class="eu-val" data-v="B">${this.a.B}</b></label>
+          <h3>Reto A · El algoritmo de Euclides (MCD)</h3>
+          <p class="muted">Repite <code>A, B = B, A % B</code> hasta que <code>B = 0</code>. Cada repetición es una <b>vuelta</b>; al final, A es el MCD.</p>
+          <div class="eu-controls">
+            <label>A <input type="range" min="1" max="${EUCLID_MAX}" value="${this.a.A}" data-eu="A"><b class="eu-val" data-v="A">${this.a.A}</b></label>
+            <label>B <input type="range" min="1" max="${EUCLID_MAX}" value="${this.a.B}" data-eu="B"><b class="eu-val" data-v="B">${this.a.B}</b></label>
+          </div>
+          <div class="eu-part">
+            <h4>🧩 1 · El invariante: el MCD nunca cambia</h4>
+            <div class="cx-grid">
+              <div class="eu-rect"></div>
+              <div>
+                <p class="small">Una vuelta = cortar del rectángulo <b>A × B</b> todos los cuadrados de lado <b>B</b> que quepan. Sobra un rectángulo <b>B × (A % B)</b>.</p>
+                <div class="eu-chain"></div>
+                <div class="dc-row"><button class="btn primary small eu-cut">✂️ Cortar (1 vuelta)</button><button class="btn ghost small eu-reset">↺ Reiniciar</button></div>
+                <ul class="sb-missions"><li data-m="inv">🧩 Corta vuelta a vuelta hasta que <b>B = 0</b></li></ul>
               </div>
-              <div class="eu-gears"></div>
-              <div class="dc-row"><button class="btn primary small eu-run">⚙️ Girar engranajes</button><span class="eu-count">🔁 Vueltas: <b>0</b></span></div>
-              <ol class="eu-log"></ol>
             </div>
-            <div>
-              <ul class="sb-missions">
-                <li data-m="best">🥇 Mejor caso Ω(1): que la máquina termine en <b>1 sola vuelta</b></li>
-                <li data-m="worst">💣 Peor caso O(log B): que dé el <b>máximo de vueltas</b> posible con números hasta ${EUCLID_MAX}</li>
-              </ul>
+          </div>
+          <div class="eu-part">
+            <h4>⏱️ 2 · La complejidad: ¿cuántas vueltas da?</h4>
+            <div class="cx-grid">
+              <div>
+                <ul class="sb-missions">
+                  <li data-m="best">🥇 Mejor caso Ω(1): que termine en <b>1 sola vuelta</b></li>
+                  <li data-m="worst">💣 Peor caso O(log B): el <b>máximo de vueltas</b> con números hasta ${EUCLID_MAX}</li>
+                </ul>
+                <div class="dc-row"><button class="btn primary small eu-run">⚡ Medir vueltas</button><span class="eu-count">🔁 Vueltas: <b>0</b></span></div>
+                <div class="eu-bars"></div>
+              </div>
               <div class="osc-box eu-osc"></div>
             </div>
           </div>
@@ -607,13 +673,20 @@ const Complexity = {
       if (!k || this.a.busy) return;
       this.a[k] = +e.target.value;
       $(`[data-v="${k}"]`, sec).textContent = this.a[k];
-      this.renderGears();
-      this.checkAB();
+      this.a.k = 0;
+      this.renderRect();
+      this.renderBars([]);
+      $(".eu-count b", sec).textContent = 0;
+      if (this.checkAB()) this.sayA(`Nuevo par: A = ${this.a.A}, B = ${this.a.B}. Córtalo vuelta a vuelta (parte 1) o mide sus vueltas (parte 2).`);
     });
+    $(".eu-cut", sec).addEventListener("click", () => this.cut());
+    $(".eu-reset", sec).addEventListener("click", () => { this.a.k = 0; this.renderRect(); this.checkAB(); });
     $(".eu-run", sec).addEventListener("click", () => this.runEuclid());
-    this.renderGears();
+    this.renderRect();
+    this.renderBars([]);
     this.renderOscA();
-    this.sayA(`Elige A y B con los deslizadores (A ≥ B) y pulsa <b>⚙️ Girar engranajes</b>. Cada medición queda como un punto en el osciloscopio.`);
+    this.checkAB();
+    this.sayA(`Elige A y B (A ≥ B). En la <b>parte 1</b> corta el rectángulo para ver qué se conserva; en la <b>parte 2</b> mide cuántas vueltas da.`);
   },
 
   /* ---------- Reto A ---------- */
@@ -625,62 +698,128 @@ const Complexity = {
   },
 
   checkAB() {
-    const ok = this.a.A >= this.a.B;
-    $(".eu-run", this.root).disabled = !ok || this.a.busy;
-    if (!ok) this.sayA(`⚠️ La máquina necesita <b>A ≥ B</b>: sube A o baja B.`, "bad");
+    const st = this.a, ok = st.A >= st.B;
+    const steps = euclidCuts(st.A, st.B);
+    $(".eu-run", this.root).disabled = !ok || st.busy;
+    $(".eu-cut", this.root).disabled = !ok || st.busy || st.k >= steps.length;
+    if (!ok) this.sayA(`⚠️ Euclides necesita <b>A ≥ B</b>: sube A o baja B.`, "bad");
+    return ok;
   },
 
-  renderGears(a = this.a.A, b = this.a.B) {
-    $(".eu-gears", this.root).innerHTML = gearSVG(62, 16, `A = ${a}`, "g-a") + gearSVG(46, 12, `B = ${b}`, "g-b");
+  /** Parte 1: el rectángulo A×B con los cuadrados ya cortados y el rectángulo que queda (con la cuadrícula del MCD). */
+  renderRect() {
+    const st = this.a, A = st.A, B = st.B, g = gcd(A, B);
+    const box = $(".eu-rect", this.root), chain = $(".eu-chain", this.root);
+    if (A < B) { box.innerHTML = `<p class="muted small">Con A &lt; B no hay rectángulo que cortar.</p>`; chain.innerHTML = ""; return; }
+    const steps = euclidCuts(A, B), k = st.k, done = k >= steps.length;
+    const s = Math.min(300 / A, 200 / B), P = 50;
+    const X = (u) => P + u * s, Y = (u) => 8 + u * s;
+    let svg = `<svg class="eu-svg" viewBox="0 0 ${A * s + P + 8} ${B * s + 30}" width="${A * s + P + 8}" height="${B * s + 30}">
+      <rect x="${X(0)}" y="${Y(0)}" width="${A * s}" height="${B * s}" class="eu-out"/>`;
+    steps.slice(0, k).forEach((stp, v) => stp.sq.forEach((q) => {
+      svg += `<rect x="${X(q.x)}" y="${Y(q.y)}" width="${q.s * s}" height="${q.s * s}" class="eu-sq v${v % 7} ${v === k - 1 ? "new" : ""}"/>`;
+      if (q.s * s >= 20) svg += `<text x="${X(q.x + q.s / 2)}" y="${Y(q.y + q.s / 2) + 4}" class="eu-sqt">${q.s}</text>`;
+    }));
+    if (!done) {
+      const r = steps[k].region;
+      if (g * s >= 5) {
+        for (let u = r.x + g; u < r.x + r.w; u += g) svg += `<line x1="${X(u)}" x2="${X(u)}" y1="${Y(r.y)}" y2="${Y(r.y + r.h)}" class="eu-grid"/>`;
+        for (let u = r.y + g; u < r.y + r.h; u += g) svg += `<line y1="${Y(u)}" y2="${Y(u)}" x1="${X(r.x)}" x2="${X(r.x + r.w)}" class="eu-grid"/>`;
+      }
+      svg += `<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.w * s}" height="${r.h * s}" class="eu-cur"/>`;
+    }
+    svg += `<text x="${X(A / 2)}" y="${Y(B) + 16}" class="eu-dim">A = ${A}</text>
+      <text x="${P - 6}" y="${Y(B / 2) + 4}" class="eu-dim" text-anchor="end">B = ${B}</text></svg>`;
+    box.innerHTML = svg + `<p class="muted small">${done
+      ? `Todo quedó cortado en cuadrados; los más chicos miden <b>${g}</b> = MCD.`
+      : `Morado = rectángulo que queda. Cuadrícula = cuadraditos de lado <b>${g}</b> (el MCD): siempre encajan exacto.`}</p>`;
+    // Cadena del invariante: mcd(A, B) = mcd(B, A % B) = …
+    const pairs = euclidSteps(A, B).log.map(([a, b]) => [a, b]);
+    pairs.push([g, 0]);
+    chain.innerHTML = `<div class="eu-inv">Invariante: <b>mcd(A, B) = ${g}</b> en todas las vueltas</div>` +
+      pairs.slice(0, k + 1).map(([a, b], i) => `${i ? `<span class="eu-eq">=</span>` : ""}<span class="eu-chip ${i === k ? "on" : ""}">mcd(${a}, ${b})<b>${g}</b></span>`).join("");
+  },
+
+  cut() {
+    const st = this.a;
+    if (st.busy || st.A < st.B) return;
+    const steps = euclidCuts(st.A, st.B), g = gcd(st.A, st.B);
+    if (st.k >= steps.length) return;
+    const log = euclidSteps(st.A, st.B).log, [a, b, r] = log[st.k];
+    st.k++;
+    this.renderRect();
+    this.checkAB();
+    const q = Math.floor(a / b);
+    if (st.k < steps.length) {
+      return this.sayA(`✂️ Vuelta ${st.k}: de ${a} × ${b} salen ${plural(q, "cuadrado", "cuadrados")} de lado ${b} y sobra ${b} × ${r}.
+        Los cuadraditos de lado ${g} siguen encajando: <b>mcd(${a}, ${b}) = mcd(${b}, ${r}) = ${g}</b>.`);
+    }
+    let html = `🎉 Vuelta ${st.k}: el corte fue exacto, sobra 0 → <b>B = 0</b> y el algoritmo devuelve A = <b>${g}</b>.
+      El MCD fue el mismo en cada vuelta: ese es el <b>invariante</b> que garantiza que la respuesta es correcta.`, kind = "";
+    if (!st.inv) {
+      st.inv = true; kind = "good";
+      html += ` Ahora mira la parte 2: ¿cuántas vueltas puede llegar a dar?`;
+    }
+    this.sayA(html, kind);
+    this.afterA();
+  },
+
+  /** Parte 2: barras con el valor de B al empezar cada vuelta; la marca punteada es la mitad de B dos vueltas antes. */
+  renderBars(bs) {
+    const box = $(".eu-bars", this.root);
+    if (!bs.length) { box.innerHTML = `<p class="muted small">Pulsa <b>⚡ Medir vueltas</b>: verás cuánto vale B al empezar cada vuelta.</p>`; return; }
+    const W = 330, H = 150, top = 14, bot = 22, bw = Math.min(34, (W - 10) / bs.length - 6), mx = bs[0];
+    const Y = (v) => H - bot - (v / mx) * (H - top - bot);
+    let svg = `<svg class="eu-bsvg" viewBox="0 0 ${W} ${H}">`;
+    bs.forEach((v, i) => {
+      const x = 8 + i * (bw + 6);
+      svg += `<rect x="${x}" y="${Y(v)}" width="${bw}" height="${H - bot - Y(v)}" rx="3" class="eu-bar" style="animation-delay:${i * 0.08}s"/>
+        <text x="${x + bw / 2}" y="${Y(v) - 3}" class="eu-bt">${v}</text>
+        <text x="${x + bw / 2}" y="${H - 7}" class="eu-bt muted">v${i + 1}</text>`;
+      if (i >= 2) svg += `<line x1="${x - 3}" x2="${x + bw + 3}" y1="${Y(bs[i - 2] / 2)}" y2="${Y(bs[i - 2] / 2)}" class="eu-half"/>`;
+    });
+    box.innerHTML = svg + `</svg><p class="muted small">B al empezar cada vuelta. <span class="eu-key">┄</span> = mitad de B dos vueltas antes: cada barra queda <b>bajo</b> su marca, así que B se reduce a la mitad al menos cada 2 vueltas → a lo más ≈ 2·log₂ B vueltas.</p>`;
   },
 
   async runEuclid() {
     const st = this.a;
     if (st.busy || st.A < st.B) return;
     st.busy = true;
-    $(".eu-run", this.root).disabled = true;
-    this.root.querySelectorAll("[data-eu]").forEach((i) => { i.disabled = true; });
-    const { log, gcd } = euclidSteps(st.A, st.B);
-    const ol = $(".eu-log", this.root), cnt = $(".eu-count b", this.root);
-    ol.innerHTML = "";
-    cnt.textContent = 0;
-    this.renderGears();
-    let rot = 0;
-    for (let k = 0; k < log.length; k++) {
-      const [A, B, r] = log[k];
-      rot += 120;
-      this.root.querySelectorAll(".gear-rot").forEach((g, i) => { g.style.transform = `rotate(${i ? -rot * 1.3 : rot}deg)`; });
-      await sleep(550);
-      this.renderGears(B, r);
-      this.root.querySelectorAll(".gear-rot").forEach((g, i) => { g.style.transition = "none"; g.style.transform = `rotate(${i ? -rot * 1.3 : rot}deg)`; void g.offsetWidth; g.style.transition = ""; });
-      ol.insertAdjacentHTML("beforeend", `<li>A = ${A}, B = ${B} → ${A} % ${B} = <b>${r}</b> → A = ${B}, B = ${r}</li>`);
-      ol.scrollTop = ol.scrollHeight;
-      cnt.textContent = k + 1;
-      await sleep(250);
+    this.root.querySelectorAll("#cx-a [data-eu]").forEach((i) => { i.disabled = true; });
+    this.checkAB();
+    const { log, gcd: g } = euclidSteps(st.A, st.B), cnt = $(".eu-count b", this.root);
+    const bs = log.map(([, b]) => b);
+    for (let k = 1; k <= bs.length; k++) {
+      this.renderBars(bs.slice(0, k));
+      cnt.textContent = k;
+      await sleep(260);
     }
     const n = log.length;
     st.pts.forEach((p) => { p.cls = ""; });
     st.pts.push({ x: st.B, y: n, cls: "last" });
     this.renderOscA();
-    let html = `🔁 <b>${plural(n, "vuelta", "vueltas")}</b> con A = ${st.A} y B = ${st.B}. El MCD es <b>${gcd}</b>.`, kind = "";
+    let html = `🔁 <b>${plural(n, "vuelta", "vueltas")}</b> con A = ${st.A} y B = ${st.B} (MCD = ${g}).`, kind = "";
     if (n === 1 && !st.best) {
       st.best = true; kind = "good";
-      html += ` 🥇 <b>¡Mejor caso!</b> Como ${st.B} divide a ${st.A}, el primer resto ya es 0: la máquina para en 1 vuelta sin importar lo grandes que sean los números. Eso es <b>Ω(1)</b>: una cota inferior constante.`;
+      html += ` 🥇 <b>¡Mejor caso!</b> ${st.B} divide a ${st.A}: el primer resto ya es 0. Una vuelta, sin importar el tamaño de los números → <b>Ω(1)</b>.`;
     } else if (n === EUCLID_WORST && !st.worst) {
       st.worst = true; kind = "good";
-      const fib = st.A === 34 && st.B === 21;
-      html += ` 💣 <b>¡Peor caso!</b> ${n} vueltas es el máximo con números hasta ${EUCLID_MAX}.
-        ${fib ? "34 y 21 son <b>Fibonacci consecutivos</b>" : `${st.A} y ${st.B} se comportan como Fibonacci consecutivos (como 34 y 21)`}: cada resto es lo más grande posible, así que B baja lo más lento que puede.
-        Aun así, B se reduce al menos a la mitad cada dos vueltas, por eso el peor caso es <b>O(log B)</b>: tu punto queda junto a la curva logarítmica, muy lejos de la lineal.`;
-    } else if (n === 1) html += " Otra vez el mejor caso: 1 vuelta.";
+      html += ` 💣 <b>¡Peor caso!</b> ${n} vueltas es el máximo con números hasta ${EUCLID_MAX}${st.A === 34 && st.B === 21 ? " (34 y 21 son Fibonacci consecutivos)" : ""}.
+        Aun así, en las barras B cae bajo la mitad cada 2 vueltas → <b>O(log B)</b>: el punto queda junto a la curva logarítmica, lejos de la lineal.`;
+    } else if (n === 1) html += " Otra vez el mejor caso.";
     else if (n === EUCLID_WORST) html += " Otra vez el peor caso.";
-    else html += ` ${!st.best ? "Para el mejor caso, busca que la máquina pare en la primera vuelta." : ""} ${!st.worst ? `Para el peor caso, busca ${EUCLID_WORST} vueltas: prueba con números de la sucesión de Fibonacci (1, 1, 2, 3, 5, 8, 13, 21, 34…).` : ""}`;
+    else html += ` ${!st.best ? "Mejor caso: busca que pare en la primera vuelta." : ""} ${!st.worst ? `Peor caso: busca ${EUCLID_WORST} vueltas; prueba números de Fibonacci (…, 13, 21, 34).` : ""}`;
     this.sayA(html, kind);
-    this.root.querySelectorAll("#cx-a .sb-missions li").forEach((li) => li.classList.toggle("ok", st[li.dataset.m]));
     st.busy = false;
-    this.root.querySelectorAll("[data-eu]").forEach((i) => { i.disabled = false; });
+    this.root.querySelectorAll("#cx-a [data-eu]").forEach((i) => { i.disabled = false; });
     this.checkAB();
-    if (st.best && st.worst && !st.doneA) { st.doneA = true; setTimeout(() => this.unlock("b"), 1200); }
+    this.afterA();
+  },
+
+  afterA() {
+    const st = this.a;
+    this.root.querySelectorAll("#cx-a .sb-missions li").forEach((li) => li.classList.toggle("ok", st[li.dataset.m]));
+    if (st.inv && st.best && st.worst && !st.doneA) { st.doneA = true; setTimeout(() => this.unlock("b"), 1400); }
   },
 
   renderOscA() {
@@ -835,6 +974,14 @@ const Complexity = {
         ],
       },
       {
+        q: "En cada vuelta de Euclides, ¿qué se mantiene igual (el <b>invariante</b>)?",
+        options: [
+          { t: "El MCD: mcd(A, B) = mcd(B, A % B)", ok: true, why: "Por eso, cuando B llega a 0, A es el MCD de los números originales." },
+          { t: "El valor de B", ok: false, why: "B cambia en cada vuelta: se va achicando hasta llegar a 0." },
+          { t: "La cantidad de vueltas que faltan", ok: false, why: "Eso es la complejidad, no el invariante: el invariante habla de qué es verdad en cada vuelta." },
+        ],
+      },
+      {
         q: "La búsqueda lineal tarda 1 paso en el mejor caso y n pasos en el peor. ¿Cómo se describe?",
         options: [
           { t: "Mejor caso Ω(1) y peor caso O(n); el peor caso, en particular, es Θ(n)", ok: true, why: "Cada caso tiene su propia cota, y en el peor caso la inferior y la superior coinciden: n." },
@@ -925,7 +1072,7 @@ EXERCISES.push(
           <h3>😈 Entradas adversarias</h3>
           <p>Un mismo algoritmo puede ser muy rápido con una entrada y lento con otra. Para analizarlo, hay que buscar <b>la entrada que más lo hace trabajar</b>.</p>
           <ul>
-            <li><b>Euclides:</b> <code>A, B = B, A % B</code> hasta B = 0.</li>
+            <li><b>Euclides:</b> <code>A, B = B, A % B</code> hasta B = 0. Su <b>invariante</b> (mcd(A, B) no cambia) explica por qué es correcto; su <b>complejidad</b>, cuánto tarda.</li>
             <li><b>Búsqueda lineal:</b> revisar los elementos de izquierda a derecha hasta encontrar el buscado.</li>
           </ul>
           <p class="note">🎮 En la actividad provocas el mejor y el peor caso de cada máquina y comparas tus mediciones con las curvas Ω(1), O(log n), Θ(n) y O(n²).</p>
