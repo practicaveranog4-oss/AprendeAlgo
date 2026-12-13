@@ -1,6 +1,6 @@
 # AprendeAlgo
 
-Aplicación web educativa para **aprender a resolver y visualizar problemas de algoritmos**, con foco en recursión, backtracking, programación dinámica, divide y vencerás y análisis de complejidad.
+Aplicación web educativa para **aprender a resolver y visualizar problemas de algoritmos**, con foco en recursión, backtracking, programación dinámica, divide y vencerás, análisis de complejidad y problemas NP-difíciles.
 
 Cada ejercicio sigue el mismo camino:
 
@@ -26,16 +26,16 @@ Cada ejercicio sigue el mismo camino:
 
 ## Estado actual del proyecto
 
-**Versión 0.6: ejercicios agrupados por categoría, árbol de recursión real en QuickSort y Euclides separado en invariante y complejidad** (sobre la versión 0.5, que agregó los ejercicios de QuickSort y de análisis de complejidad). Lo que está hecho:
+**Versión 0.7: ejercicio de prueba del Problema del Viajante con bloques estilo Scratch** (sobre la versión 0.6, que agrupó los ejercicios por categoría, dibujó el árbol de recursión real en QuickSort y separó Euclides en invariante y complejidad). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
-| Página de inicio | Los 6 ejercicios separados en tablas por categoría: **Algoritmos recursivos** (caso base + llamada recursiva), **Programación dinámica** (subestructura óptima + función de recurrencia) y **Algoritmos iterativos** (bucle invariante + complejidad temporal), cada una con su conteo de resueltos. Cada tarjeta tiene etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
+| Página de inicio | Los 7 ejercicios separados en tablas por categoría: **Algoritmos recursivos** (caso base + llamada recursiva), **Programación dinámica** (subestructura óptima + función de recurrencia), **Algoritmos iterativos** (bucle invariante + complejidad temporal) y **Problemas NP-difíciles** (trilema: generalidad, exactitud y velocidad), cada una con su conteo de resueltos. Cada tarjeta tiene etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
 | Lecciones | Explicación breve de la técnica, tabla de etapas y preguntas rápidas con retroalimentación. Las lecciones de los ejercicios interactivos no muestran la fórmula: el estudiante la deduce jugando. |
 | Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y **cada línea que se ejecuta** con el valor de sus variables, y arma solo el **árbol de llamadas**. Muestra el código con la línea actual resaltada, el panel de variables (marca la que acaba de cambiar), la pila de llamadas y un mensaje por paso que explica qué ocurre. Reproducir y pausar, avanzar y retroceder, barra de pasos y velocidad. Se usa en la lección (con la solución) y en la práctica (con el código del estudiante, **mientras escribe**). |
 | Editor de código | Números de línea, tecla `Tab` para indentar, sangría automática al pulsar `Enter` y `Ctrl + Enter` para ejecutar. El código se guarda automáticamente. |
 | Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `console.log` aparece en una consola. |
-| Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. Ejercicio 5: QuickSort con fichas, pivote, caso base, portal recursivo y un árbol de recursión que se puede sabotear. Ejercicio 6: Euclides (invariante con un rectángulo que se corta en cuadrados y complejidad con barras) y búsqueda lineal, conectadas a un osciloscopio que grafica las mediciones contra Ω(1), O(log n), Θ(n) y O(n²). |
+| Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. Ejercicio 5: QuickSort con fichas, pivote, caso base, portal recursivo y un árbol de recursión que se puede sabotear. Ejercicio 6: Euclides (invariante con un rectángulo que se corta en cuadrados y complejidad con barras) y búsqueda lineal, conectadas a un osciloscopio que grafica las mediciones contra Ω(1), O(log n), Θ(n) y O(n²). Ejercicio 7 (prueba): Problema del Viajante armado con bloques estilo Scratch; AprendeAlgo analiza el programa, dice qué paradigma se inventó y qué vértices del trilema cumple. |
 | Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una. La solución de referencia queda **bloqueada 🔒 hasta ver las 3 pistas** y luego pide confirmación. Botón de pista en la mochila y en los gatos. |
 | Entrada personalizada | El usuario puede ejecutar su función con su propia entrada y compararla con el resultado correcto. |
 | Seguridad del código del usuario | Se ejecuta en un *Web Worker* con un **límite de 3 segundos**, así un bucle infinito no congela la página. Se detecta el desbordamiento de pila (falta de caso base). |
@@ -73,7 +73,7 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 ### Requisitos
 
 - Un navegador moderno: Chrome, Edge, Firefox o Safari en versiones recientes.
-- No necesita conexión a internet.
+- No necesita conexión a internet, salvo el ejercicio 7, que carga la librería de bloques (Blockly) desde internet al abrirlo.
 
 ---
 
@@ -95,6 +95,7 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
    - **Ejercicios interactivos (3 y 4):** juega la Etapa A, responde las preguntas y juega los mini-juegos de la Etapa B, y arma la fórmula en la Etapa C arrastrando bloques. No hay que escribir código.
    - **Ejercicio 5:** ordena una lista en la mesa (pivote, bandejas, sello o portal recursivo, riel) y luego sabotea el árbol de recursión cambiando la entrada y el pivote.
    - **Ejercicio 6:** corta el rectángulo de Euclides vuelta a vuelta para ver el invariante, mide sus vueltas y busca en los cofres hasta cumplir las misiones de mejor y peor caso; tus mediciones aparecen en el osciloscopio.
+   - **Ejercicio 7:** arrastra bloques desde las categorías, engánchalos bajo *al hacer clic en ▶* y pulsa **▶ Ejecutar**; luego revisa el paradigma detectado y el trilema.
    - En las actividades se puede **arrastrar** cada pieza o hacer **clic en la pieza y luego en su destino**.
 4. Cuando pasas todas las pruebas o completas la actividad, el ejercicio queda marcado como **✓ Resuelto**.
 
@@ -199,6 +200,28 @@ G(i) = max( G(i + 1) , G(next(i)) + c(i) )      G(n + 1) = 0
 
 **Conclusión:** preguntas guiadas sobre el invariante de Euclides y sobre cuándo se usa Ω, O y Θ.
 
+### Ejercicio 7: El Viajante y el Trilema (interactivo, de prueba)
+
+- **Técnica:** problemas NP-difíciles; el Problema del Viajante (TSP). Dificultad: prueba.
+- **Objetivo:** experimentar el trilema de los problemas NP-difíciles: **Generalidad, Exactitud y Velocidad (elige dos)**.
+- **Enunciado:** un mapa con 5 ciudades (a, b, c, d, e) conectadas entre sí, cada ruta con un costo. El usuario arma un algoritmo con bloques para encontrar un tour cerrado que visite todas las ciudades una vez y vuelva al inicio con el menor costo. Al ejecutarlo, AprendeAlgo analiza la estructura del programa y dice qué paradigma se inventó.
+- **Mapa de prueba:** sus costos diferencian lo que construyó el usuario: tour óptimo (exacto, recursivo o DP) **23**, búsqueda local 2-opt **24** y voraz (vecino más cercano) **29**.
+
+**Bloques estilo Scratch** (Google Blockly con el diseño *zelos*), por categorías de colores y con campos editables (cuadritos blancos y desplegables):
+- **Eventos:** al hacer clic en ▶ empezar en [ciudad].
+- **Control:** repetir hasta que / mientras / N veces, para cada ciudad [c] [no visitada / de todas], si / si no, detener esta rama.
+- **Movimiento:** ir a la ciudad [ ], ir a la no visitada más cercana, retroceder un paso, cerrar el tour y guardarlo si es el mejor, construir un tour [vecino más cercano / en orden / al azar], intercambiar 2 aristas (2-opt).
+- **Operadores:** comparaciones, suma y resta, y / o / no, costo de [ ] a [ ], ¿[ ] ya visitada?
+- **Variables:** fijar / cambiar [nombre], ciudad actual, costo del camino actual, mejor costo, ¿todas visitadas?, ¿hubo mejora?
+- **Mis Bloques:** definir [nombre] y llamarlo (permite recursión) y el bloque 🧠 memo.
+
+**Al ejecutar:** el recorrido se anima sobre el grafo (camino actual en azul, mejor tour en dorado) y se resalta el bloque que se está ejecutando. Luego aparece el análisis:
+- **Paradigma detectado:** backtracking, programación dinámica (memo), ramificación y poda, voraz, búsqueda local 2-opt o solución a medida (tour escrito a mano).
+- **Generalidad:** el mismo programa se prueba en un **mapa B** y se compara con su óptimo.
+- **Trilema:** un triángulo marca los dos vértices elegidos y el sacrificado, junto con las operaciones aproximadas para 5, 10 y 20 ciudades.
+
+**Misiones:** exacto y general, rápido y general, y exacto y rápido (el tour de costo 23 escrito a mano, que falla en el mapa B). Los ejemplos se desbloquean después de la primera ejecución. Termina con preguntas guiadas.
+
 ---
 
 ## Estructura del proyecto
@@ -214,6 +237,8 @@ AprendeAlgo/
 ├── actividades.css   # Estilos de los ejercicios interactivos
 ├── actividades2.js   # Ejercicios interactivos 5 y 6 (QuickSort y complejidad)
 ├── actividades2.css  # Estilos de los ejercicios 5 y 6
+├── actividades3.js   # Ejercicio 7 de prueba (Viajante con bloques)
+├── actividades3.css  # Estilos del ejercicio 7
 ├── tema.css          # Selector y colores del modo claro / oscuro
 ├── .gitignore        # Archivos que no se suben al repositorio
 └── README.md         # Este documento
@@ -248,6 +273,18 @@ AprendeAlgo/
 | `qsSplit`, `qsTree`, `qsBuild`, `qsTreeSVG` y `QuickSort` | Ejercicio 5: partición con pivote, altura y comparaciones del árbol, dibujo del árbol de recursión en SVG, mesa de la Etapa A y saboteador de la Etapa B |
 | `euclidSteps`, `euclidCuts`, `oscSVG` y `Complexity` | Ejercicio 6: vueltas de Euclides, cortes del rectángulo en cuadrados (invariante), barras de B por vuelta, osciloscopio con curvas teóricas, búsqueda lineal en cofres y preguntas de conclusión |
 | Definición | Agrega los ejercicios 5 y 6 al arreglo `EXERCISES` |
+
+### Organización de `actividades3.js`
+
+| Parte | Contenido |
+|---|---|
+| Datos | Los mapas A y B (matrices de costos), la posición de las ciudades y el cálculo del óptimo |
+| `loadBlockly` y `defineTspBlocks` | Carga de Blockly desde CDN solo al abrir el ejercicio y definición de los bloques por categoría, la caja de herramientas y los ejemplos |
+| `workspaceToAst` | Convierte los bloques del área de trabajo en un árbol sintáctico propio |
+| `simulate` | Interpreta el árbol sobre un mapa (con límite de operaciones y de profundidad) y registra la traza para la animación |
+| `analyzeAst`, `classify` y `PARADIGMS` | Detectan la estructura (recursión, memo, poda, vecino más cercano, 2-opt, tour fijo) y el paradigma, con su trilema y crecimiento |
+| `Tsp` | La actividad: área de bloques, grafo animado, informe con el trilema, misiones y preguntas |
+| Definición | Agrega el ejercicio 7 al arreglo `EXERCISES` |
 
 ---
 
@@ -332,8 +369,8 @@ Ideas para las siguientes etapas:
 
 ## Tecnologías
 
-- HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks ni librerías.
+- HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks. La única librería es Google Blockly, cargada desde CDN solo en el ejercicio 7.
 - Web Workers para ejecutar el código del usuario de forma aislada.
-- SVG para dibujar el diagrama de la plantilla, los caminos de montaña, el árbol de recursión, el rectángulo de Euclides, las barras y el osciloscopio.
+- SVG para dibujar el diagrama de la plantilla, los caminos de montaña, el árbol de recursión, el rectángulo de Euclides, las barras, el osciloscopio, el grafo del Viajante y el triángulo del trilema.
 - Arrastrar y soltar (*drag and drop*) de HTML5 para las actividades interactivas.
 - `localStorage` para guardar el progreso.

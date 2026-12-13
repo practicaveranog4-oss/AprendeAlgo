@@ -753,6 +753,7 @@ const CATEGORIES = [
   { icon: "🔁", title: "Algoritmos recursivos", focus: "Caso base + llamada recursiva (divide y vencerás)", ids: ["aplanar", "parentesis", "quicksort"] },
   { icon: "🧮", title: "Programación dinámica", focus: "Subestructura óptima + función de recurrencia", ids: ["mochila", "gatos"] },
   { icon: "⏱️", title: "Algoritmos iterativos", focus: "Bucle invariante + complejidad temporal", ids: ["complejidad"] },
+  { icon: "🧭", title: "Problemas NP-difíciles", focus: "Trilema: generalidad, exactitud y velocidad (elige dos)", ids: ["viajante"] },
 ];
 
 function exerciseCard(ex) {
