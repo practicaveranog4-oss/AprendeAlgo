@@ -53,13 +53,17 @@ function tracerCore(d) {
     }
     return [line, ""];
   };
-  const instrumented = code.split("\n").map((line, i) => {
+  const srcLines = code.split("\n");
+  const instrumented = srcLines.map((line, i) => {
     const [c, comment] = splitComment(line);
     const t = c.trimEnd();
     if (!t.trim()) return line;
     const probe = ` __s(${i + 1}, ${snap});`;
     const head = t.trim();
-    if (/;$/.test(t) && !/^(return|throw|break|continue|for)\b/.test(head)) return t + probe + (comment ? " " + comment : "");
+    // "if (...) x;" seguido de "else" (sin llaves): una anotación ahí separaría el if de su else
+    const nextLine = srcLines.slice(i + 1).find((l) => l.trim());
+    const beforeElse = nextLine && /^\s*else\b/.test(nextLine) && !/\}\s*;?$/.test(t);
+    if (/;$/.test(t) && !beforeElse && !/^(return|throw|break|continue|for)\b/.test(head)) return t + probe + (comment ? " " + comment : "");
     if (/(\)|\belse|=>)\s*\{$/.test(t) && !/^switch\b/.test(head)) return t + probe + (comment ? " " + comment : "");
     return line;
   }).join("\n");
@@ -179,20 +183,30 @@ class MotorView {
    * @param {object} o  {
    *   fnName, fmtCall(args), fmtRet(value),
    *   watch: ["salida"]  variable que se muestra dentro de cada llamada,
-   *   style: "tree" | "tpl"  ("tpl" = plantilla: nubes, partes directas y flechas COMBINA),
-   *   parts(args) → [{ direct: valor } | { sub: true }]  (solo para "tpl"),
-   *   fmtItem(valor)  cómo dibujar cada elemento de la salida (solo para "tpl")
+   *   style: "tpl" (por defecto) | "tree"
+   *     "tpl" = la plantilla: cada llamada es una nube con flechas DIVIDE / RESUELVE / COMBINA,
+   *     con los modos 🎁 Confiar (las llamadas recursivas quedan cerradas y solo entregan su
+   *     resultado) y 🌀 Rastrear (se abren todas). Sirve para cualquier función recursiva.
+   *   mode: "trust" (por defecto) | "trace",
+   *   parts(args) → [{ direct: valor } | { sub: true }]  partes que van directo (opcional),
+   *   fmtItem(valor)  cómo dibujar cada elemento de la salida (opcional)
    * }
    */
   constructor(root, o) {
     this.root = root;
-    this.o = { watch: [], style: "tree", ...o };
+    this.o = { watch: [], style: "tpl", mode: "trust", ...o };
+    this.mode = this.o.mode;
+    this.open = new Set();
     this.trace = null;
     this.s = 0;
     this.timer = null;
     root.innerHTML = `
       <div class="mt ${o.compact ? "compact" : ""}">
         <aside class="mt-side">
+          ${this.o.style === "tpl" ? `<div class="mt-modes" role="group" aria-label="Modo de la animación">
+            <button data-mode="trust" title="Las llamadas recursivas quedan cerradas: solo entregan su resultado">🎁 Confiar</button>
+            <button data-mode="trace" title="Se abren todas las llamadas, en el orden en que se ejecutan">🌀 Rastrear</button>
+          </div>` : ""}
           <div class="dc-row">
             <button class="icon-btn" data-m="first" title="Ir al inicio">⏮</button>
             <button class="icon-btn" data-m="prev" title="Paso anterior">◀</button>
@@ -223,6 +237,8 @@ class MotorView {
       code: q(".mt-code"), codeWho: q(".mt-code-who"), vars: q(".mt-vars"), varsWho: q(".mt-vars-who"),
     };
     root.querySelector(".mt-side").addEventListener("click", (e) => {
+      const md = e.target.closest("[data-mode]");
+      if (md) { this.setMode(md.dataset.mode); return; }
       const b = e.target.closest("[data-m]");
       if (!b || !this.trace) return;
       const m = b.dataset.m;
@@ -235,10 +251,75 @@ class MotorView {
     });
     this.el.scrub.addEventListener("input", () => { this.pause(); this.go(+this.el.scrub.value); });
     this.el.speed.addEventListener("input", () => { if (this.timer) { this.pause(); this.play(); } });
+    // Abrir (clic en 🎁 o en la nube) o cerrar (−) una llamada
+    this.el.tree.addEventListener("click", (e) => {
+      const f = e.target.closest("[data-fold]"), o = e.target.closest("[data-open]");
+      if (!this.trace || (!f && !o)) return;
+      const id = +(f ? f.dataset.fold : o.dataset.open);
+      if (f) this.close(id); else this.openCall(id);
+    });
     window.addEventListener("resize", () => { if (this.trace && this.o.style === "tpl") this.drawLinks(); });
+    this.paintModes();
   }
 
-  get E() { return this.trace ? this.trace.events.length : 0; }
+  /** Cantidad de pasos visibles (en modo Confiar se saltan los de las llamadas cerradas). */
+  get E() { return this.trace ? this.vis.length : 0; }
+
+  paintModes() {
+    this.root.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === this.mode));
+  }
+
+  /** ¿Se dibuja esta llamada? Sí, si todas sus llamadas de arriba están abiertas. */
+  shown(id) {
+    for (let p = this.trace.nodes[id].parent; p !== null; p = this.trace.nodes[p].parent) if (!this.open.has(p)) return false;
+    return true;
+  }
+
+  /** Recalcula qué eventos se ven: las líneas solo de las llamadas abiertas; entrar y devolver, de las dibujadas. */
+  refilter() {
+    const t = this.trace, keep = this.s ? this.vis[this.s - 1] : -1;
+    if (this.o.style !== "tpl") { this.vis = t.events.map((_, i) => i); return; }
+    const vis = new Map();
+    this.vis = [];
+    t.events.forEach((ev, i) => {
+      const id = ev[1];
+      if (!vis.has(id)) vis.set(id, this.shown(id));
+      if (vis.get(id) && (ev[0] !== "l" || this.open.has(id))) this.vis.push(i);
+    });
+    this.s = this.vis.filter((i) => i <= keep).length;
+  }
+
+  setMode(m) {
+    if (m === this.mode && this.trace) return;
+    this.mode = m;
+    this.paintModes();
+    if (!this.trace) return;
+    this.pause();
+    this.open = new Set(m === "trace" ? this.trace.nodes.map((n) => n.id) : [0]);
+    this.rebuild();
+  }
+
+  openCall(id) {
+    if (this.open.has(id)) return;
+    this.pause();
+    this.open.add(id);
+    this.rebuild();
+  }
+
+  close(id) {
+    if (!id || !this.open.has(id)) return;
+    this.pause();
+    this.open.delete(id);
+    this.rebuild();
+  }
+
+  /** Vuelve a dibujar el árbol (tras abrir o cerrar llamadas) conservando el momento de la ejecución. */
+  rebuild() {
+    this.refilter();
+    this.el.tree.innerHTML = this.nodeHTML(this.trace.nodes[0], true) + (this.o.style === "tpl" ? `<svg class="mt-links"></svg>` : "");
+    this.el.scrub.max = this.E;
+    this.go(this.s);
+  }
 
   call(args) { return this.o.fmtCall ? this.o.fmtCall(args) : `${this.o.fnName}(${args.map((a) => esc(shortValue(a, 30))).join(", ")})`; }
   ret(r) { return r.undef ? `<span class="mt-undef">undefined ⚠</span>` : this.o.fmtRet ? this.o.fmtRet(r.v) : esc(shortValue(r.v, 50)); }
@@ -276,6 +357,13 @@ class MotorView {
     this.trace = t;
     this.after = opts.after;
     t.maxDepth = Math.max(...t.nodes.map((n) => n.depth)) + 1;
+    for (let i = t.nodes.length - 1; i >= 0; i--) {
+      const n = t.nodes[i];
+      n.count = 1 + n.kids.reduce((a, k) => a + t.nodes[k].count, 0);
+    }
+    this.open = new Set(this.mode === "trace" ? t.nodes.map((n) => n.id) : [0]);
+    this.s = 0;
+    this.vis = [];
     // Partes de cada llamada (plantilla): números que van directo y subproblemas
     t.nodes.forEach((n) => {
       n.parts = null;
@@ -286,6 +374,7 @@ class MotorView {
         n.parts = p.map((x) => (x.sub ? { sub: n.kids[j++] } : x));
       }
     });
+    this.refilter();
     this.el.tree.innerHTML = this.nodeHTML(t.nodes[0], true) + (this.o.style === "tpl" ? `<svg class="mt-links"></svg>` : "");
     this.el.scrub.max = this.E;
     this.go(opts.start === "end" ? this.E : 0);
@@ -295,16 +384,28 @@ class MotorView {
   nodeHTML(n, isRoot = false) {
     const t = this.trace;
     if (this.o.style === "tpl") {
+      const open = this.open.has(n.id) || isRoot;
+      const head = `<div class="mt-call tp-cloud" ${!isRoot && !open ? `data-open="${n.id}" title="Clic para abrir esta llamada"` : ""}><span class="mt-num">#${n.id + 1}</span>${this.call(n.args)}</div>
+        ${!isRoot && open && n.kids.length ? `<button class="mt-fold" data-fold="${n.id}" title="Cerrar: volver a confiar en esta llamada">−</button>` : ""}`;
+      const out = `<div class="mt-out ${isRoot ? "root" : ""}"></div>`;
+      if (!n.kids.length) {
+        return `<div class="mt-node tpl leaf ${isRoot ? "root" : ""}" data-id="${n.id}">${head}<div class="mt-base" title="Esta llamada no necesita subproblemas: responde sin llamar a nadie">responde directo ↓</div>${out}</div>`;
+      }
+      if (!open) {
+        // 🎁 RESUELVE: la llamada queda cerrada y solo entrega su resultado
+        return `<div class="mt-node tpl closed" data-id="${n.id}">${head}
+          <div class="mt-trust" data-open="${n.id}" title="RESUELVE: confiamos en esta llamada. Clic para abrirla">
+            <div class="shaft"></div><div class="head"></div><span class="gift">🎁</span>
+            ${n.count > 1 ? `<span class="cnt">🌀${n.count}</span>` : ""}
+          </div>${out}</div>`;
+      }
       const parts = n.parts
         ? n.parts.map((p, k) => (p.sub !== undefined
           ? this.nodeHTML(t.nodes[p.sub])
           : `<div class="mt-part mt-direct" data-part="${n.id}-${k}"><span class="dc-item">${esc(shortValue(p.direct, 12))}</span><span class="mt-direct-lbl">directo</span></div>`)).join("")
         : n.kids.map((k) => this.nodeHTML(t.nodes[k])).join("");
-      return `<div class="mt-node tpl ${isRoot ? "root" : ""}" data-id="${n.id}">
-        <div class="mt-call tp-cloud"><span class="mt-num">#${n.id + 1}</span>${this.call(n.args)}</div>
-        ${parts ? `<div class="mt-kids">${parts}</div>` : ""}
-        <div class="mt-out ${isRoot ? "root" : ""}"></div>
-      </div>`;
+      return `<div class="mt-node tpl opened ${isRoot ? "root" : ""}" data-id="${n.id}">${head}
+        ${parts ? `<div class="mt-kids">${parts}</div>` : ""}${out}</div>`;
     }
     const kids = n.kids.map((k) => this.nodeHTML(t.nodes[k])).join("");
     return `<div class="mt-node" data-id="${n.id}">
@@ -342,9 +443,10 @@ class MotorView {
     const t = this.trace;
     if (!t) return;
     this.s = Math.max(0, Math.min(this.E, s));
-    const st = this.stateAt(this.s);
+    const real = this.s ? this.vis[this.s - 1] + 1 : 0;
+    const st = this.stateAt(real);
     this.st = st;
-    const cur = this.s ? t.events[this.s - 1] : null;
+    const cur = this.s ? t.events[real - 1] : null;
     const w = this.o.watch[0];
 
     this.el.tree.querySelectorAll(".mt-node").forEach((el) => {
@@ -361,10 +463,14 @@ class MotorView {
       const live = w && st.vars[id] ? st.vars[id][w] : undefined;
       if (this.o.style === "tpl") {
         const box = el.querySelector(":scope > .mt-out");
-        const v = st.done.has(id) && n.ret && !n.ret.undef ? n.ret.v : live;
+        const closed = n.kids.length && !this.open.has(id) && id !== 0;
+        const v = st.done.has(id) && n.ret && !n.ret.undef ? n.ret.v : closed ? undefined : live;
+        const item = (x, max) => (this.o.fmtItem ? `<span class="dc-item rich">${this.o.fmtItem(x)}</span>` : `<span class="dc-item">${esc(shortValue(x, max))}</span>`);
         box.innerHTML = Array.isArray(v)
-          ? (v.length ? v.map((x) => `<span class="dc-item">${esc(shortValue(x, 12))}</span>`).join("") : `<span class="dc-empty">[ ]</span>`)
-          : v === undefined ? `<span class="dc-item slot">?</span>` : `<span class="dc-item">${esc(shortValue(v, 20))}</span>`;
+          ? (v.length ? v.slice(0, 12).map((x) => item(x, 12)).join("") + (v.length > 12 ? `<span class="dc-more">+${v.length - 12}</span>` : "") : `<span class="dc-empty">[ ]</span>`)
+          : v === undefined ? `<span class="dc-item slot">?</span>` : item(v, 20);
+        const gift = el.querySelector(":scope > .mt-trust");
+        if (gift) gift.classList.toggle("wait", !st.done.has(id));
         box.classList.toggle("done", st.done.has(id));
         box.classList.toggle("flash", !!cur && cur[1] === id && (cur[0] === "r" || (cur[0] === "l" && !same(st.prevVars[id] && st.prevVars[id][w], live))));
       } else {
@@ -408,15 +514,20 @@ class MotorView {
     const n = t.nodes[cur[1]];
     const who = `<b>#${n.id + 1}</b> ${this.call(n.args)}`;
     if (cur[0] === "c") {
+      const closed = this.o.style === "tpl" && n.kids.length && !this.open.has(n.id);
       msg.innerHTML = n.parent === null
         ? `📥 <b>Entrada:</b> empieza la llamada ${who}.`
-        : `🎁 La llamada #${n.parent + 1} necesita resolver un subproblema más pequeño: llama a ${who} y espera su respuesta.`;
+        : closed
+          ? `🎁 <b>RESUELVE:</b> la llamada #${n.parent + 1} le pasa un subproblema más pequeño a ${who}. <b>Confiamos</b> en que devuelve la respuesta correcta, sin mirar adentro <span class="muted">(clic en 🎁 para abrirla)</span>.`
+          : `🎁 La llamada #${n.parent + 1} necesita resolver un subproblema más pequeño: llama a ${who} y espera su respuesta.`;
     } else if (cur[0] === "l") {
       const code = (this.lines[cur[2] - 1] || "").trim().replace(/\s*\/\/.*$/, "");
       const prev = st.prevVars[n.id] || {}, now = st.vars[n.id] || {};
       const changes = Object.keys(now).filter((k) => !same(prev[k], now[k]))
         .map((k) => prev[k] === undefined ? `<b>${k}</b> = ${this.val(now[k])}` : `<b>${k}</b>: ${this.val(prev[k])} → ${this.val(now[k])}`);
       msg.innerHTML = `📍 En ${who}, línea ${cur[2]}: <code>${esc(code)}</code>${changes.length ? `<br>${changes.join(" · ")}` : ""}`;
+    } else if (cur[0] === "r" && this.o.style === "tpl" && n.kids.length && !this.open.has(n.id)) {
+      msg.innerHTML = `🎁 ${who} entregó ${this.ret(n.ret)} a la llamada #${n.parent + 1}. Confiamos en el resultado: no hizo falta rastrear ${n.count === 2 ? "la llamada" : `las ${n.count - 1} llamadas`} que hizo por dentro.`;
     } else if (cur[0] === "r") {
       msg.innerHTML = n.kids.length
         ? `🧩 <b>COMBINA:</b> ${who} ya tiene ${n.kids.length === 1 ? "la respuesta de su subproblema" : `las respuestas de sus ${n.kids.length} subproblemas`} y devuelve ${this.ret(n.ret)}${n.parent !== null ? ` a la llamada #${n.parent + 1}` : ". ¡Terminó!"}`
@@ -463,16 +574,20 @@ class MotorView {
     const base = this.el.tree.getBoundingClientRect();
     svg.setAttribute("width", this.el.tree.scrollWidth);
     svg.setAttribute("height", this.el.tree.scrollHeight);
-    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - base.left, t: r.top - base.top, w: r.width, h: r.height }; };
+    // El centro sale del rectángulo y el tamaño de offsetWidth: así la animación "pop" (scale) no mueve las flechas
+    const box = (el) => {
+      const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      return { l: r.left - base.left + r.width / 2 - w / 2, t: r.top - base.top + r.height / 2 - h / 2, w, h };
+    };
     const w = this.o.watch[0];
     let h = `<defs><marker id="mt-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-div"/></marker>
       <marker id="mt-ahc" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8643a"/></marker></defs>`;
     let labels = false;
     t.nodes.forEach((n) => {
-      if (!st.called.has(n.id)) return;
+      if (!st.called.has(n.id) || !this.open.has(n.id) || !this.shown(n.id)) return;
       const el = this.el.tree.querySelector(`.mt-node[data-id="${n.id}"]`);
       const parts = n.parts || n.kids.map((k) => ({ sub: k }));
-      if (!parts.length) return;
+      if (!el || !parts.length) return;
       const call = box(el.querySelector(":scope > .mt-call"));
       const out = box(el.querySelector(":scope > .mt-out"));
       const live = (st.done.has(n.id) && n.ret && !n.ret.undef) ? n.ret.v : st.vars[n.id] && st.vars[n.id][w];
@@ -502,6 +617,8 @@ class MotorView {
         labels = true;
         h += `<text x="${call.l + call.w / 2 + 8}" y="${busY - 4}" class="lbl">DIVIDE</text>`;
         h += `<text x="${out.l + out.w + 10}" y="${out.t + out.h / 2 + 4}" class="lbl">COMBINA</text>`;
+        const gift = n.kids.map((k) => this.el.tree.querySelector(`.mt-node[data-id="${k}"] > .mt-trust`)).find(Boolean);
+        if (gift && st.called.has(+gift.dataset.open)) { const g = box(gift); h += `<text x="${g.l + g.w + 6}" y="${g.t + g.h / 2 + 16}" class="lbl">RESUELVE</text>`; }
       }
     });
     svg.innerHTML = h;

@@ -631,6 +631,8 @@ function aplanar(arr) {
       ],
       defaultIndex: 1,
       watch: ["salida"],
+      // Cada cadena de la salida se dibuja como su camino de montaña
+      fmtItem: (s) => (typeof s === "string" && s.length ? `${mountainSVG(s, s.length / 2, 5)}<code>${esc(s)}</code>` : esc(shortValue(s, 12))),
       fmtCall: (args) => {
         const n = args[0], s = typeof args[1] === "string" ? args[1] : "";
         return `<span class="mt-fn">generar</span><span class="mt-mtn">${mountainSVG(s, n)}<code>"${esc(s)}"</code></span>`;
@@ -844,7 +846,9 @@ function motorArgs(ex, name) {
 
 function motorFor(ex, root) {
   const m = ex.motor;
-  return new MotorView(root, { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, watch: m.watch, style: m.style, parts: m.parts });
+  const o = { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, style: m.style, parts: m.parts };
+  Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]); // lo que no se indica usa el valor por defecto del motor
+  return new MotorView(root, o);
 }
 
 /** Lección: la animación se genera desde el código de la solución de referencia. */

@@ -133,3 +133,7 @@ html[data-theme="dark"] .qs-portal { color: #c4b5fd; }
 html[data-theme="dark"] .qs-rail { background: repeating-linear-gradient(90deg, #475569 0 10px, transparent 10px 20px) bottom / 100% 4px no-repeat; }
 html[data-theme="dark"] .sb-nd.base > rect { stroke: #166534; }
 html[data-theme="dark"] .eu-chip b { color: #c4b5fd; }
+html[data-theme="dark"] .mt-trust .shaft { background: #b8c4cc; }
+html[data-theme="dark"] .mt-trust .head { border-top-color: #b8c4cc; }
+html[data-theme="dark"] .mt-trust .cnt, html[data-theme="dark"] .mt-fold { background: var(--surface); color: var(--text); border-color: #3a4256; }
+html[data-theme="dark"] .mt-base { background: #12351f; color: #6ee7a0; }

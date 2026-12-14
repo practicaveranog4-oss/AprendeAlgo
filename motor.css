@@ -236,3 +236,48 @@ svg.mt-links { position: absolute; top: 0; left: 0; z-index: 1; overflow: visibl
 @media (max-width: 920px) {
   .mt { grid-template-columns: 1fr; }
 }
+
+/* ---------- Modos 🎁 Confiar / 🌀 Rastrear ---------- */
+.mt-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: .5rem; border-radius: 10px; background: var(--mt-chip, #eef1f6); }
+.mt-modes button { padding: .4rem .3rem; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.mt-modes button.on { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+
+/* RESUELVE 🎁: llamada recursiva cerrada que solo entrega su resultado */
+.mt-node.tpl > .mt-call[data-open] { cursor: pointer; }
+.mt-trust {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  width: 40px; height: 58px; margin: 8px 0;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .18));
+  transition: transform .15s, opacity .2s;
+}
+.mt-trust:hover { transform: scale(1.1); }
+.mt-trust .shaft { flex: 1; width: 18px; border-radius: 3px 3px 0 0; background: #2f3b3b; }
+.mt-trust .head { width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-top: 20px solid #2f3b3b; }
+.mt-trust .gift { position: absolute; top: 5px; font-size: .95rem; }
+.mt-trust .cnt {
+  position: absolute; left: 30px; top: 0;
+  padding: 1px 5px; border: 1px solid #cfd5e2; border-radius: 99px;
+  background: #fff; color: #2f3b3b;
+  font-family: var(--mono); font-size: .66rem; font-weight: 800; white-space: nowrap;
+}
+.mt-trust.wait { opacity: .45; }
+.mt-node.pending > .mt-trust { visibility: hidden; }
+
+/* Llamada que no se divide (caso base): responde directo */
+.mt-base { margin: 7px 0; padding: 2px 9px; border-radius: 99px; background: var(--success-soft, #dcfce7); color: var(--success, #15803d); font-size: .7rem; font-weight: 800; }
+.mt-node.pending > .mt-base { visibility: hidden; }
+
+/* Cerrar una llamada abierta (volver a confiar) */
+.mt-fold {
+  position: absolute; z-index: 3; top: 4px; right: -4px;
+  width: 22px; height: 22px; padding: 0; border: 1px solid #cfd5e2; border-radius: 50%;
+  background: #fff; color: #2f3b3b; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.mt-fold:hover { border-color: var(--primary); color: var(--primary); }
+.mt-node.tpl { position: relative; }
+.dc-more { padding: 0 4px; color: #fff; font-size: .72rem; font-weight: 700; }
+.dc-item.rich { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; height: auto; padding: 3px 5px; background: #fff; color: #263238; }
+.dc-item.rich svg { display: block; }
+.dc-item.rich code { padding: 0; border: 0; background: none; color: #263238; font-size: .68rem; }
