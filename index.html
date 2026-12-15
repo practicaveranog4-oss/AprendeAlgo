@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="actividades.css">
   <link rel="stylesheet" href="actividades2.css">
   <link rel="stylesheet" href="actividades3.css">
+  <link rel="stylesheet" href="bloques.css">
   <link rel="stylesheet" href="tema.css">
   <script>
     // Aplica el tema guardado antes de dibujar la página (así no parpadea)
@@ -79,8 +80,19 @@
             <h3>🎬 Animación generada desde el código</h3>
             <div class="viz-input" id="viz-input"></div>
           </div>
-          <p class="muted small">Esta animación no está hecha a mano: el motor ejecuta la solución, registra cada llamada recursiva y arma el árbol de llamadas.</p>
-          <div id="motor-lesson"></div>
+          <p class="muted small">Esta animación no está hecha a mano: el motor ejecuta el código, registra cada llamada recursiva y arma el árbol de llamadas.</p>
+          <div class="algo-pick hidden" id="algo-pick"></div>
+          <div class="pyb" id="pyb">
+            <div class="pyb-code">
+              <div class="pyb-bar">
+                <b>🐍 El algoritmo en Python</b>
+                <button class="btn small ghost" id="pyb-reset" type="button" title="Volver al programa original">↺ Original</button>
+              </div>
+              <p class="muted small pyb-tip">Cambia, arrastra o quita bloques: la animación de al lado se vuelve a generar sola. El bloque que se está ejecutando se marca en amarillo.</p>
+              <div class="pyb-ws" id="pyb-ws"></div>
+            </div>
+            <div class="pyb-anim" id="motor-lesson"></div>
+          </div>
         </section>
 
         <div class="lesson-footer">
@@ -101,29 +113,32 @@
           <div class="workspace">
             <div class="card editor-card">
               <div class="editor-toolbar">
-                <span class="file-name">solucion.js</span>
+                <span class="file-name" id="file-name">solucion.py</span>
                 <div class="toolbar-actions">
+                  <button class="btn ghost small" id="btn-toggle-statement" type="button" title="Ocultar el enunciado para tener más espacio para los bloques">📕 Ocultar enunciado</button>
                   <button class="btn ghost small" id="btn-hint">💡 Pista</button>
                   <button class="btn ghost small" id="btn-solution">👁 Ver solución</button>
                   <button class="btn ghost small" id="btn-reset">↺ Reiniciar</button>
                 </div>
               </div>
-              <div class="editor">
+              <!-- Bloques de Python (ejercicios con starterPy) -->
+              <div class="pyb-ws prac-ws hidden" id="prac-ws"></div>
+              <div class="editor" id="js-editor">
                 <div class="gutter" id="gutter" aria-hidden="true"></div>
                 <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
               </div>
               <div class="editor-footer">
-                <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar</span>
+                <span class="kbd-hint" id="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar</span>
                 <button class="btn primary" id="btn-run">▶ Ejecutar pruebas</button>
               </div>
             </div>
 
             <div class="card motor-card">
               <div class="viz-head">
-                <h3>🎬 Tu código en acción</h3>
+                <h3>🎬 Tu programa en acción</h3>
                 <div class="viz-input" id="motor-live-input"></div>
               </div>
-              <p class="muted small">Se actualiza sola mientras escribes. Elige la entrada para probar.</p>
+              <p class="muted small">Se actualiza sola mientras cambias tu programa. Elige la entrada para probar.</p>
               <div id="motor-live"></div>
             </div>
 
@@ -136,7 +151,7 @@
                 <p class="muted">Ejecuta las pruebas para ver si tu solución es correcta.</p>
               </div>
               <div id="console-box" class="console hidden">
-                <div class="console-title">Consola (console.log)</div>
+                <div class="console-title">Consola (print)</div>
                 <pre id="console-out"></pre>
               </div>
             </div>
@@ -162,5 +177,7 @@
   <script src="actividades.js"></script>
   <script src="actividades2.js"></script>
   <script src="actividades3.js"></script>
+  <script src="bloques.js"></script>
+  <script src="recursivos.js"></script>
 </body>
 </html>

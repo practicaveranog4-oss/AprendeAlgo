@@ -1,0 +1,49 @@
+/* =========================================================
+   AprendeAlgo — Python en bloques junto a la animación
+   ========================================================= */
+
+.pyb-code { display: none; }
+.pyb.on { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .6rem; }
+.pyb.on .pyb-code { display: flex; flex-direction: column; gap: .4rem; position: sticky; top: 76px; }
+.pyb-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.pyb-tip { margin: 0; }
+.pyb-ws {
+  position: relative; z-index: 0; isolation: isolate;
+  height: 600px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface);
+}
+.pyb-loading, .pyb-off { margin: .8rem; }
+.pyb-off { color: var(--danger); font-size: .85rem; }
+.pyb-text { margin: 0 .8rem .8rem; padding: .7rem; border-radius: 10px; background: var(--code-bg); color: var(--code-text); font-family: var(--mono); font-size: .8rem; white-space: pre; overflow: auto; }
+
+/* Bloque que se está ejecutando / bloque con un hueco vacío */
+.pyb-cur > .blocklyPath { stroke: #fff36b !important; stroke-width: 6px !important; filter: drop-shadow(0 0 5px #facc15) drop-shadow(0 0 12px rgba(250, 204, 21, .9)); }
+.pyb-bad > .blocklyPath { stroke: #ef4444 !important; stroke-width: 3px !important; stroke-dasharray: 6 4; }
+
+@media (max-width: 1000px) {
+  .pyb.on { grid-template-columns: 1fr; }
+  .pyb.on .pyb-code { position: static; }
+  .pyb-ws { height: 460px; }
+}
+
+/* ---------- Práctica: los bloques reemplazan al editor ---------- */
+.prac-ws { height: 520px; border: 0; border-radius: 0; }
+.practice-grid.no-statement { grid-template-columns: minmax(0, 1fr); }
+.practice-grid.no-statement > .statement { display: none; }
+.practice-grid.no-statement .prac-ws { height: 640px; }
+
+/* ---------- Elegir un algoritmo recursivo (lección) ---------- */
+.algo-pick { display: flex; flex-direction: column; gap: .45rem; margin: .4rem 0 .2rem; }
+.algo-pick-lbl { font-size: .88rem; font-weight: 700; }
+.algo-btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.algo-btn {
+  padding: .38rem .75rem; border: 1px solid var(--border); border-radius: 99px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.algo-btn:hover { border-color: var(--primary); }
+.algo-btn:active { transform: scale(.97); }
+.algo-btn.on { border-color: var(--primary); background: var(--primary); color: #fff; }
+.algo-btn small { opacity: .8; font-weight: 500; }
+.algo-idea { margin: 0; padding: .55rem .8rem; border-radius: 10px; background: var(--primary-soft); font-size: .86rem; }

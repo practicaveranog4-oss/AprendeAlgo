@@ -36,6 +36,21 @@ function show(value, max = 140) {
 }
 
 /** Resaltado de sintaxis muy simple para JavaScript. */
+/** Resalta código de Python (enunciados, soluciones). */
+function highlightPy(code) {
+  const re = /(#.*$)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\b(def|return|if|elif|else|for|in|while|and|or|not|True|False|None|pass)\b|\b(\d+)\b/gm;
+  let out = "";
+  let last = 0;
+  code.replace(re, (m, com, str, kw, num, offset) => {
+    out += esc(code.slice(last, offset));
+    const cls = com ? "com" : str ? "str" : kw ? "kw" : "num";
+    out += `<span class="tok-${cls}">${esc(m)}</span>`;
+    last = offset + m.length;
+    return m;
+  });
+  return out + esc(code.slice(last));
+}
+
 function highlight(code) {
   const re = /(\/\/.*$|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|\b(function|return|const|let|var|if|else|for|of|in|while|true|false|null|undefined|new)\b|\b(\d+)\b/gm;
   let out = "";
@@ -189,14 +204,14 @@ function looksRecursive(code, mainName) {
 /* ---------- 4.1 Validación de entradas del aplanador ---------- */
 
 function validateNested(v, depth = 0) {
-  if (!Array.isArray(v)) return "La entrada debe ser un arreglo, por ejemplo [1, [2, 3]].";
-  if (depth > 50) return "El arreglo es demasiado profundo.";
+  if (!Array.isArray(v)) return "La entrada debe ser una lista, por ejemplo [1, [2, 3]].";
+  if (depth > 50) return "La lista es demasiado profunda.";
   for (const el of v) {
     if (Array.isArray(el)) {
       const err = validateNested(el, depth + 1);
       if (err) return err;
     } else if (!Number.isInteger(el)) {
-      return `Solo se permiten números enteros y arreglos (se encontró ${JSON.stringify(el)}).`;
+      return `Solo se permiten números enteros y listas (se encontró ${JSON.stringify(el)}).`;
     }
   }
   return null;
@@ -216,7 +231,7 @@ function nestedStats(v, depth = 1) {
 
 function parseNestedInput(text) {
   let value;
-  try { value = JSON.parse(text); } catch { return { error: "No es un arreglo válido. Usa formato como [1, [2, [3]], 4]." }; }
+  try { value = JSON.parse(text); } catch { return { error: "No es una lista válida. Usa el formato [1, [2, [3]], 4]." }; }
   const err = validateNested(value);
   return err ? { error: err } : { value };
 }
@@ -421,13 +436,13 @@ const EXERCISES = [
         <h3>📦 La plantilla aplicada a este problema</h3>
         ${stageTable([
           ["in", "Entrada", "Un arreglo con números y sub-arreglos, por ejemplo <code>[1, [2, 3], 4]</code>."],
-          ["base", "Caso base", "Un arreglo vacío <code>[]</code> ya está aplanado: se devuelve <code>[]</code>."],
+          ["base", "Caso base", "Una lista vacía <code>[]</code> ya está aplanada: se devuelve <code>[]</code>."],
           ["divide", "DIVIDE", "Separar los elementos. Cada <strong>número</strong> ya está resuelto y va <strong>directo</strong> a la salida; cada <strong>sub-arreglo</strong> es un subproblema más pequeño."],
           ["resuelve", "RESUELVE 🎁", "Llamar a <code>aplanar(subArreglo)</code> y confiar en que devuelve su versión plana, sin importar qué tan profundo sea."],
           ["combina", "COMBINA", "Juntar, en el orden original, los números y los arreglos que devolvieron las llamadas."],
           ["in", "Salida", "Un arreglo de un solo nivel."],
         ])}
-        <p class="note">💡 En JavaScript, <code>Array.isArray(x)</code> te dice si <code>x</code> es un subproblema. Para agregar un arreglo completo a la salida puedes usar <code>salida.push(...otroArreglo)</code>.</p>
+        <p class="note">💡 En Python, <code>isinstance(x, list)</code> te dice si <code>x</code> es una sub-lista (un subproblema). Para agregar todos los elementos de otra lista a la salida usa <code>salida.extend(otra_lista)</code>; para agregar un solo número, <code>salida.append(x)</code>.</p>
         <p class="muted">⏱ Complejidad: <strong>O(N)</strong>, donde N es la cantidad total de elementos: cada uno se visita una sola vez.</p>
       </article>
       ${quizHTML([
@@ -464,34 +479,33 @@ const EXERCISES = [
     statement: `
       <h3>Ejercicio 1 · Aplanador de arreglos anidados</h3>
       <p>En el desarrollo web es muy común recibir datos de una API con <strong>listas dentro de otras listas</strong> a profundidades desconocidas.</p>
-      <p>Escribe una <strong>función recursiva</strong> <code>aplanar(arr)</code> que tome un arreglo con múltiples niveles de anidación y devuelva un único arreglo plano de un solo nivel.</p>
+      <p>Arma con bloques de Python una <strong>función recursiva</strong> <code>aplanar(arr)</code> que tome una lista con múltiples niveles de anidación y devuelva una única lista plana de un solo nivel.</p>
       <div class="io">
-        <b>Entrada</b><span>Un arreglo con números enteros y otros sub-arreglos anidados.</span>
-        <b>Salida</b><span>Un arreglo unidimensional con todos los números en el mismo orden.</span>
+        <b>Entrada</b><span>Una lista con números enteros y otras sub-listas anidadas.</span>
+        <b>Salida</b><span>Una lista de un solo nivel con todos los números en el mismo orden.</span>
       </div>
       <h4>Sigue la plantilla</h4>
       <div class="io">
-        <b>Caso base</b><span>arreglo vacío → <code>[]</code></span>
-        <b>DIVIDE</b><span>separa los elementos: números directo, sub-arreglos como subproblemas</span>
-        <b>RESUELVE 🎁</b><span><code>aplanar(subArreglo)</code></span>
-        <b>COMBINA</b><span>une todo en orden en la salida</span>
+        <b>Caso base</b><span>lista vacía → <code>return []</code></span>
+        <b>DIVIDE</b><span><code>for x in arr</code>: los números van directo, las sub-listas son subproblemas</span>
+        <b>RESUELVE 🎁</b><span><code>plano = aplanar(x)</code></span>
+        <b>COMBINA</b><span><code>salida.extend(plano)</code> o <code>salida.append(x)</code>, en orden</span>
       </div>
       <h4>Ejemplos</h4>
-<pre class="code">${highlight(`aplanar([1, [2, [3, [4]], 5]])
-// → [1, 2, 3, 4, 5]
+<pre class="code">${highlightPy(`aplanar([1, [2, [3, [4]], 5]])
+# → [1, 2, 3, 4, 5]
 
 aplanar([[1, 2], [3, [4, [5, [6]]]]])
-// → [1, 2, 3, 4, 5, 6]
+# → [1, 2, 3, 4, 5, 6]
 
 aplanar([])
-// → []`)}</pre>
+# → []`)}</pre>
       <h4>Restricciones</h4>
       <ul class="restrictions">
-        <li>No uses los métodos nativos <code>.flat()</code> ni <code>.flatMap()</code>.</li>
-        <li>La solución debe ser <strong>recursiva</strong>.</li>
+        <li>La solución debe ser <strong>recursiva</strong>: <code>aplanar</code> se llama a sí misma.</li>
         <li>Respeta el orden original de los números.</li>
       </ul>
-      <p class="muted">👀 Mientras escribes, bajo el editor se arma la animación de tu código.</p>`,
+      <p class="muted">👀 Mientras armas los bloques, abajo se arma la animación de tu programa.</p>`,
 
     starter: `/**
  * Aplana un arreglo con cualquier nivel de anidación.
@@ -513,6 +527,24 @@ function aplanar(arr) {
 }
 `,
 
+    // Punto de partida de la práctica (bloques de Python)
+    starterPy: `def aplanar(arr):
+    salida = []
+    return salida`,
+
+    // Programa en Python: animación de la lección y solución de referencia (se muestra como bloques)
+    python: `def aplanar(arr):
+    if len(arr) == 0:
+        return []
+    salida = []
+    for x in arr:
+        if isinstance(x, list):
+            plano = aplanar(x)
+            salida.extend(plano)
+        else:
+            salida.append(x)
+    return salida`,
+
     solution: `function aplanar(arr) {
   // CASO BASE: un arreglo vacío ya está aplanado
   if (arr.length === 0) return [];
@@ -533,18 +565,18 @@ function aplanar(arr) {
 }`,
 
     hints: [
-      "<b>DIVIDE</b>: recorre <code>arr</code> con <code>for (const x of arr)</code>. Con <code>Array.isArray(x)</code> sabes si <code>x</code> es un subproblema (sub-arreglo) o un número.",
-      "Un número ya está resuelto: va <b>directo</b> a la salida con <code>salida.push(x)</code>.",
-      "Un sub-arreglo: <b>RESUELVE</b> con <code>const plano = aplanar(x)</code> (confía en que devuelve el arreglo plano) y <b>COMBINA</b> con <code>salida.push(...plano)</code>. No olvides <code>return salida</code>.",
+      "<b>DIVIDE</b>: recorre <code>arr</code> con el bloque <code>for x in arr:</code>. Con <code>isinstance(x, list)</code> (en <b>Listas</b>) sabes si <code>x</code> es un subproblema (sub-lista) o un número; úsalo dentro de un <code>if … else</code>.",
+      "Un número ya está resuelto: va <b>directo</b> a la salida con <code>salida.append(x)</code>.",
+      "Una sub-lista: <b>RESUELVE</b> con <code>plano = aplanar(x)</code> (confía en que devuelve la lista plana) y <b>COMBINA</b> con <code>salida.extend(plano)</code>. El <code>return salida</code> va al final, fuera del <code>for</code>.",
     ],
 
     tests: [
       { input: [1, [2, [3, [4]], 5]], label: "Ejemplo del enunciado" },
       { input: [[1, 2], [3, [4, [5, [6]]]]], label: "Varios niveles" },
-      { input: [], label: "Arreglo vacío" },
+      { input: [], label: "Lista vacía" },
       { input: [1, 2, 3], label: "Ya está plano" },
       { input: [[[[[[[42]]]]]]], label: "Anidación muy profunda" },
-      { input: [[], [[]], [1, []], [[2]]], label: "Sub-arreglos vacíos" },
+      { input: [[], [[]], [1, []], [[2]]], label: "Sub-listas vacías" },
       { input: [0, [-1, [2, [-3]]], 4], label: "Ceros y negativos" },
       { input: [[1, [2]], 3, [[4, 5], [6, [7, [8, 9]]]], 10], label: "Caso grande" },
     ].map((t) => ({ ...t, expected: refAplanar(t.input) })),
@@ -648,27 +680,27 @@ function aplanar(arr) {
 
     statement: `
       <h3>Ejercicio 2 · Paréntesis balanceados</h3>
-      <p>Escribe una <strong>función recursiva</strong> <code>generarParentesis(n)</code> que devuelva todas las cadenas con <code>n</code> pares de paréntesis bien balanceados.</p>
+      <p>Arma con bloques de Python una <strong>función recursiva</strong> <code>generar_parentesis(n)</code> que devuelva todas las cadenas con <code>n</code> pares de paréntesis bien balanceados.</p>
       <p>Piénsalo como caminos de montaña: <code>(</code> sube y <code>)</code> baja; el camino nunca baja del suelo y termina en el suelo.</p>
       <div class="io">
         <b>Entrada</b><span>Un número entero <code>n</code> (1 ≤ n ≤ 8).</span>
-        <b>Salida</b><span>Un arreglo con todas las cadenas válidas (el orden no importa).</span>
+        <b>Salida</b><span>Una lista con todas las cadenas válidas (el orden no importa).</span>
       </div>
       <h4>La receta</h4>
-      <p>La función recibe también el camino construido hasta ahora: <code>generarParentesis(n, actual, abiertos, cerrados)</code>.</p>
+      <p>La función recibe también el camino construido hasta ahora: <code>generar_parentesis(n, actual="", abiertos=0, cerrados=0)</code>.</p>
       <div class="io">
-        <b>Caso base</b><span><code>actual</code> mide <code>2·n</code> → <code>[actual]</code></span>
+        <b>Caso base</b><span><code>len(actual) == 2 * n</code> → <code>return [actual]</code></span>
         <b>⬆ Subir</b><span>si <code>abiertos &lt; n</code>: llama con <code>actual + "("</code></span>
         <b>⬇ Bajar</b><span>si <code>cerrados &lt; abiertos</code>: llama con <code>actual + ")"</code></span>
-        <b>Juntar</b><span>une las listas que devuelven las llamadas</span>
+        <b>Juntar</b><span><code>salida.extend(...)</code> con la lista que devuelve cada llamada</span>
       </div>
-      <p class="muted">👀 Mientras escribes, bajo el editor se arma la animación de tu código.</p>
+      <p class="muted">👀 Mientras armas los bloques, abajo se arma la animación de tu programa.</p>
       <h4>Ejemplos</h4>
-<pre class="code">${highlight(`generarParentesis(1)
-// → ["()"]
+<pre class="code">${highlightPy(`generar_parentesis(1)
+# → ["()"]
 
-generarParentesis(2)
-// → ["(())", "()()"]`)}</pre>
+generar_parentesis(2)
+# → ["(())", "()()"]`)}</pre>
       <h4>Restricciones</h4>
       <ul class="restrictions">
         <li>La solución debe ser <strong>recursiva</strong>.</li>
@@ -693,6 +725,22 @@ function generarParentesis(n, actual = "", abiertos = 0, cerrados = 0) {
 }
 `,
 
+    starterPy: `def generar_parentesis(n, actual="", abiertos=0, cerrados=0):
+    salida = []
+    return salida`,
+
+    python: `def generar_parentesis(n, actual="", abiertos=0, cerrados=0):
+    if len(actual) == 2 * n:
+        return [actual]
+    salida = []
+    if abiertos < n:
+        sube = generar_parentesis(n, actual + "(", abiertos + 1, cerrados)
+        salida.extend(sube)
+    if cerrados < abiertos:
+        baja = generar_parentesis(n, actual + ")", abiertos, cerrados + 1)
+        salida.extend(baja)
+    return salida`,
+
     solution: `function generarParentesis(n, actual = "", abiertos = 0, cerrados = 0) {
   // CASO BASE: el camino ya tiene 2·n pasos
   if (actual.length === 2 * n) return [actual];
@@ -713,14 +761,14 @@ function generarParentesis(n, actual = "", abiertos = 0, cerrados = 0) {
 }`,
 
     hints: [
-      "<b>Caso base</b>: si <code>actual.length === 2 * n</code>, el camino está completo: devuelve <code>[actual]</code>.",
-      "<b>Subir</b>: <code>if (abiertos &lt; n)</code>, llama a <code>generarParentesis(n, actual + \"(\", abiertos + 1, cerrados)</code>.",
-      "<b>Juntar</b>: agrega lo que devuelve cada llamada con <code>salida.push(...resultado)</code>. Para <b>bajar</b> usa <code>if (cerrados &lt; abiertos)</code> y <code>actual + \")\"</code>.",
+      "<b>Caso base</b>: <code>if len(actual) == 2 * n:</code> el camino está completo: <code>return [actual]</code> (una lista con un solo camino).",
+      "<b>Subir</b>: <code>if abiertos &lt; n:</code> guarda <code>sube = generar_parentesis(n, actual + \"(\", abiertos + 1, cerrados)</code>. Usa el bloque de llamada con 4 huecos.",
+      "<b>Juntar</b>: agrega lo que devuelve cada llamada con <code>salida.extend(sube)</code>. Para <b>bajar</b> usa <code>if cerrados &lt; abiertos:</code> y <code>actual + \")\"</code>, con <code>cerrados + 1</code>.",
     ],
 
     tests: [1, 2, 3, 4, 5, 6, 8].map((n) => ({ input: n, label: `n = ${n}`, expected: refParentesis(n) })),
 
-    formatInput: (n) => `generarParentesis(${n})`,
+    formatInput: (n) => `generar_parentesis(${n})`,
     check: (out, expected) => {
       if (!Array.isArray(out) || out.length !== expected.length) return false;
       const a = [...out].sort();
@@ -844,16 +892,98 @@ function motorArgs(ex, name) {
   return ex.motor.examples[on ? +on.dataset[name] : ex.motor.defaultIndex].args;
 }
 
-function motorFor(ex, root) {
+function motorFor(ex, root, extra = {}) {
   const m = ex.motor;
-  const o = { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, style: m.style, parts: m.parts };
+  const o = { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, style: m.style, parts: m.parts, ...extra };
   Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]); // lo que no se indica usa el valor por defecto del motor
   return new MotorView(root, o);
 }
 
-/** Lección: la animación se genera desde el código de la solución de referencia. */
+/** Lección: la animación se genera desde el código de la solución de referencia
+    o, si el ejercicio la tiene en Python, desde los bloques de Python que están al lado
+    (el algoritmo del ejercicio u otro algoritmo recursivo elegido con los botones). */
 function runLessonMotor() {
-  motorLesson.run(current.solution, { args: motorArgs(current, "lx"), start: "begin", forbidFlat: current.forbidFlat });
+  if (!current.python || !pyLesson || !lessonAlgo) {
+    motorLesson.run(current.solution, { args: motorArgs(current, "lx"), start: "begin", forbidFlat: current.forbidFlat });
+    return;
+  }
+  const on = $("[data-lx].on");
+  const args = lessonAlgo.examples[on ? +on.dataset.lx : lessonAlgo.defaultIndex].args;
+  const g = pyGen(pyLesson.program(), pyLesson.mainName);
+  pyLesson.markBad(g.missing || []);
+  if (g.error) { motorLesson.notice(`✏️ ${g.error}`, "bad"); return; }
+  if (g.missing.length) { motorLesson.notice("✏️ Hay un bloque con un hueco vacío (marcado en rojo): complétalo para ver la animación.", "bad"); return; }
+  motorLesson.o.fnName = g.fnName;
+  motorLesson.run(g.js, { args, start: "begin", pyLines: g.pyLines, lineMap: g.lineMap });
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#pyb-reset") && pyLesson && lessonAlgo) pyLesson.load(lessonAlgo.python).then(() => runLessonMotor());
+  const pick = e.target.closest("[data-algo]");
+  if (pick && current && current.python) selectLessonAlgo(current, pick.dataset.algo);
+});
+
+/* Bloques de Python de la lección (ejercicios con python) y algoritmos para elegir */
+let pyLesson = null, lessonAlgo = null;
+
+/** El algoritmo del ejercicio y los clásicos del catálogo (recursivos.js). */
+function lessonAlgos(ex) {
+  const own = {
+    id: "ex", name: ex.algoName || ex.title, icon: "⭐", idea: null, python: ex.python,
+    examples: ex.motor.examples, defaultIndex: ex.motor.defaultIndex, motor: ex.motor,
+  };
+  return [own, ...RECURSIVE_CLASSICS];
+}
+
+function setupPyLesson(ex) {
+  const box = $("#pyb");
+  const py = ex.motor && ex.python;
+  box.classList.toggle("on", !!py);
+  $("#algo-pick").classList.toggle("hidden", !py);
+  pyLesson = null;
+  lessonAlgo = null;
+  if (!py) return;
+  $("#algo-pick").innerHTML = `
+    <span class="algo-pick-lbl">🧠 Elige un algoritmo recursivo para verlo en acción:</span>
+    <div class="algo-btns">${lessonAlgos(ex).map((a) =>
+      `<button class="algo-btn" type="button" data-algo="${a.id}">${a.icon} ${esc(a.name)}${a.id === "ex" ? " <small>(este ejercicio)</small>" : ""}</button>`).join("")}</div>
+    <p class="algo-idea hidden" id="algo-idea"></p>`;
+  const ws = $("#pyb-ws");
+  ws.innerHTML = `<p class="muted small pyb-loading">Cargando los bloques…</p>`;
+  pyLesson = new PyBlocks(ws, { onChange: () => runLessonMotor() });
+  selectLessonAlgo(ex, "ex");
+}
+
+/** Carga un algoritmo: sus bloques, sus entradas de ejemplo y un motor con su forma de dibujar. */
+function selectLessonAlgo(ex, id) {
+  const algo = lessonAlgos(ex).find((a) => a.id === id);
+  if (!algo || !pyLesson) return;
+  lessonAlgo = algo;
+  document.querySelectorAll("[data-algo]").forEach((b) => b.classList.toggle("on", b.dataset.algo === id));
+  const idea = $("#algo-idea");
+  idea.classList.toggle("hidden", !algo.idea);
+  idea.innerHTML = algo.idea ? `${algo.icon} <b>${esc(algo.name)}:</b> ${algo.idea}` : "";
+  $("#viz-input").innerHTML = algo.examples.map((e, i) =>
+    `<button class="chip ${i === algo.defaultIndex ? "on" : ""}" data-lx="${i}">${esc(e.label)}</button>`).join("");
+
+  const mode = motorLesson ? motorLesson.mode : "trust";
+  if (motorLesson) motorLesson.pause();
+  const m = algo.motor || {};
+  const o = {
+    fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, parts: m.parts,
+    lang: "py", hideCode: true, mode,
+    onLine: (line, bid) => { if (pyLesson) pyLesson.highlight(bid); },
+  };
+  Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]);
+  motorLesson = new MotorView($("#motor-lesson"), o);
+
+  pyLesson.mainName = pyToBlocks(algo.python).find((b) => b.type === "py_def").fields.NAME;
+  const mine = pyLesson;
+  pyLesson.load(algo.python).then((ok) => {
+    if (pyLesson !== mine || lessonAlgo !== algo) return;
+    if (!ok) $("#motor-lesson .mt").classList.remove("nocode"); // sin bloques: el Python se ve en el panel de código
+    runLessonMotor();
+  });
 }
 
 /** Práctica: la animación se genera desde el código del estudiante, mientras escribe. */
@@ -861,10 +991,15 @@ function runLiveMotor() {
   if (!current || current.type === "interactive" || !motorLive) return;
   const args = motorArgs(current, "px");
   const expected = current.reference(...args);
-  motorLive.run(codeEl().value, {
-    args, start: "end", forbidFlat: current.forbidFlat,
+  const prog = practiceProgram();
+  if (prog.problem) { motorLive.notice(`✏️ ${prog.problem}`, "bad"); return; }
+  motorLive.o.fnName = prog.fnName;
+  motorLive.run(prog.code, {
+    args, start: "end", forbidFlat: current.forbidFlat, pyLines: prog.pyLines, lineMap: prog.lineMap,
     after: (t) => {
-      if (!t.ret || t.ret.undef) return "<br>⚠ Tu función devolvió <code>undefined</code>: ¿falta un <code>return</code>?";
+      if (!t.ret || t.ret.undef) return prog.py
+        ? "<br>⚠ Tu función devolvió <code>None</code>: ¿falta un bloque <code>return</code>?"
+        : "<br>⚠ Tu función devolvió <code>undefined</code>: ¿falta un <code>return</code>?";
       return current.check(t.ret.v, expected)
         ? "<br>✅ <b>¡Resultado correcto para esta entrada!</b> Ejecuta las pruebas para comprobar todos los casos."
         : `<br>❌ Se esperaba ${current.motor.fmtRet(expected)}`;
@@ -902,8 +1037,10 @@ function renderLesson(ex) {
   if (motorLesson) motorLesson.pause();
   if (ex.motor) {
     $("#viz-input").innerHTML = motorInputHTML(ex, "lx");
-    motorLesson = motorFor(ex, $("#motor-lesson"));
-    runLessonMotor();
+    const py = !!ex.python;
+    if (!py) motorLesson = motorFor(ex, $("#motor-lesson"));
+    setupPyLesson(ex);
+    if (!py) runLessonMotor();
   }
 
   $("#btn-understood").textContent = Progress.get(ex.id).lessonDone
@@ -914,6 +1051,45 @@ function renderLesson(ex) {
 /* ---------- 6.5 Práctica ---------- */
 
 const codeEl = () => $("#code");
+
+/* Ejercicios con starterPy: el estudiante arma su solución con bloques de Python */
+const isPyEx = (ex) => !!(ex && ex.starterPy);
+let pracBlocks = null;
+
+/** Programa de la práctica listo para ejecutar: { code, fnName, py, pyLines, lineMap, problem }. */
+function practiceProgram(ex = current) {
+  if (!isPyEx(ex)) return { code: codeEl().value, fnName: ex.fnName, py: false };
+  if (!pracBlocks) return { problem: "Los bloques todavía se están cargando…", py: true };
+  const prefer = pyToBlocks(ex.starterPy)[0].fields.NAME;
+  const g = pyGen(pracBlocks.program(), prefer);
+  pracBlocks.markBad(g.missing || []);
+  if (g.error) return { problem: g.error, py: true };
+  if (g.missing.length) return { problem: "Hay un bloque con un hueco vacío (marcado en rojo): complétalo.", py: true };
+  return { code: g.js, fnName: g.fnName, py: true, pyLines: g.pyLines, lineMap: g.lineMap };
+}
+
+/** Muestra los bloques de la práctica (los guardados o el punto de partida). */
+function setupPracticeBlocks(ex) {
+  const py = isPyEx(ex);
+  $("#prac-ws").classList.toggle("hidden", !py);
+  $("#js-editor").classList.toggle("hidden", py);
+  $("#file-name").textContent = py ? "solucion.py · bloques" : "solucion.js";
+  $("#kbd-hint").innerHTML = py ? "🧱 Arrastra bloques desde las categorías de la izquierda" : "<kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar";
+  $("#btn-toggle-statement").classList.toggle("hidden", !py);
+  if (!py) return;
+  if (!pracBlocks) {
+    pracBlocks = new PyBlocks($("#prac-ws"), {
+      onChange: (prog) => {
+        if (!isPyEx(current)) return;
+        Progress.set(current.id, { py: prog });
+        scheduleLiveMotor();
+      },
+    });
+  }
+  const saved = Progress.get(ex.id).py;
+  const done = saved && saved.length ? pracBlocks.loadBlocks(saved) : pracBlocks.load(ex.starterPy);
+  done.then(() => { if (current === ex) runLiveMotor(); });
+}
 
 function updateGutter() {
   const lines = codeEl().value.split("\n").length;
@@ -926,6 +1102,7 @@ function renderPractice(ex) {
   $("#statement").innerHTML = ex.statement;
   codeEl().value = p.code ?? ex.starter;
   updateGutter();
+  setupPracticeBlocks(ex);
 
   // Pistas ya vistas
   $("#hints").innerHTML = "";
@@ -1000,7 +1177,20 @@ function initEditor() {
     updateHintButton(current);
   });
 
+  $("#btn-toggle-statement").addEventListener("click", () => {
+    const grid = $(".practice-grid");
+    const hide = !grid.classList.contains("no-statement");
+    grid.classList.toggle("no-statement", hide);
+    $("#btn-toggle-statement").textContent = hide ? "📖 Mostrar enunciado" : "📕 Ocultar enunciado";
+  });
+
   $("#btn-reset").addEventListener("click", () => {
+    if (isPyEx(current)) {
+      if (!confirm("¿Reiniciar los bloques? Se perderá tu programa actual.")) return;
+      Progress.set(current.id, { py: null });
+      pracBlocks.load(current.starterPy).then(() => runLiveMotor());
+      return;
+    }
     if (!confirm("¿Reiniciar el editor? Se perderá tu código actual.")) return;
     ta.value = current.starter;
     ta.dispatchEvent(new Event("input"));
@@ -1014,11 +1204,21 @@ function initEditor() {
       return;
     }
     if (!confirm("¿Seguro que quieres ver la solución? Intenta resolverlo antes con las pistas que ya tienes.")) return;
+    const py = isPyEx(current);
     box.innerHTML = `
-      <h3>Solución de referencia <button class="btn secondary small" id="btn-copy-sol">Copiar al editor</button></h3>
-      <pre class="code"><code>${highlight(current.solution)}</code></pre>`;
+      <h3>Solución de referencia <button class="btn secondary small" id="btn-copy-sol">${py ? "Cargar en los bloques" : "Copiar al editor"}</button></h3>
+      <pre class="code"><code>${py ? highlightPy(current.python) : highlight(current.solution)}</code></pre>`;
     box.classList.remove("hidden");
     $("#btn-copy-sol").addEventListener("click", () => {
+      if (py) {
+        if (!confirm("Esto reemplazará tus bloques actuales. ¿Continuar?")) return;
+        pracBlocks.load(current.python).then(() => {
+          Progress.set(current.id, { py: pracBlocks.program() });
+          runLiveMotor();
+        });
+        toast("Solución cargada en los bloques");
+        return;
+      }
       if (!confirm("Esto reemplazará tu código actual. ¿Continuar?")) return;
       ta.value = current.solution;
       ta.dispatchEvent(new Event("input"));
@@ -1047,8 +1247,13 @@ function renderLogs(logs) {
 
 async function runTests() {
   const ex = current;
-  const code = codeEl().value;
   const results = $("#results");
+  const prog = practiceProgram(ex);
+  if (prog.problem) {
+    results.innerHTML = `<div class="summary fail">✏️ ${prog.problem}</div>`;
+    return;
+  }
+  const code = prog.code;
   const forbidden = preCheck(ex, code);
   if (forbidden) {
     results.innerHTML = `<div class="summary fail">⛔ ${esc(forbidden)}</div>`;
@@ -1061,7 +1266,7 @@ async function runTests() {
   results.innerHTML = `<p class="muted">Ejecutando pruebas…</p>`;
 
   const res = await runUserCode({
-    code, fnName: ex.fnName, forbidFlat: ex.forbidFlat, inputs: ex.tests.map((t) => t.input),
+    code, fnName: prog.fnName, forbidFlat: ex.forbidFlat, inputs: ex.tests.map((t) => t.input),
   });
 
   btn.disabled = false;
@@ -1088,7 +1293,9 @@ async function runTests() {
     if (!r.ok) {
       obtained = `<span class="err">${esc(r.error)}</span>${r.overflow ? `<br><span class="muted">La pila de llamadas se desbordó: probablemente falta un caso base o la recursión no se acerca a él.</span>` : ""}`;
     } else if (r.undef) {
-      obtained = `<code>undefined</code> <span class="muted">— ¿olvidaste el <code>return</code>?</span>`;
+      obtained = prog.py
+        ? `<code>None</code> <span class="muted">— ¿olvidaste el bloque <code>return</code>?</span>`
+        : `<code>undefined</code> <span class="muted">— ¿olvidaste el <code>return</code>?</span>`;
     } else {
       obtained = `<code>${esc(describe(r.output))}</code>`;
     }
@@ -1108,7 +1315,7 @@ async function runTests() {
     ? `<div class="summary ok">🎉 ¡Excelente! Pasaste las ${passed} pruebas.</div>`
     : `<div class="summary fail">${passed} de ${ex.tests.length} pruebas superadas. ¡Sigue intentándolo!</div>`;
 
-  if (all && !looksRecursive(code, ex.fnName)) {
+  if (all && !looksRecursive(code, prog.fnName)) {
     summary += `<div class="summary warn">⚠ Tus pruebas pasan, pero no detectamos una llamada recursiva. El objetivo del ejercicio es practicar recursión: ¡intenta resolverlo así!</div>`;
   } else if (all) {
     markSolved(ex);
@@ -1126,7 +1333,9 @@ async function runCustom() {
     out.innerHTML = `<div class="summary fail">${esc(parsed.error)}</div>`;
     return;
   }
-  const code = codeEl().value;
+  const prog = practiceProgram(ex);
+  if (prog.problem) { out.innerHTML = `<div class="summary fail">✏️ ${prog.problem}</div>`; return; }
+  const code = prog.code;
   const forbidden = preCheck(ex, code);
   if (forbidden) {
     out.innerHTML = `<div class="summary fail">⛔ ${esc(forbidden)}</div>`;
@@ -1134,7 +1343,7 @@ async function runCustom() {
   }
 
   out.innerHTML = `<p class="muted">Ejecutando…</p>`;
-  const res = await runUserCode({ code, fnName: ex.fnName, forbidFlat: ex.forbidFlat, inputs: [parsed.value] });
+  const res = await runUserCode({ code, fnName: prog.fnName, forbidFlat: ex.forbidFlat, inputs: [parsed.value] });
   renderLogs(res.logs);
 
   if (res.timeout) { out.innerHTML = `<div class="summary fail">⏱ Tiempo agotado: revisa tu caso base.</div>`; return; }
@@ -1145,7 +1354,7 @@ async function runCustom() {
   const describe = ex.describeOutput || show;
   const ok = r.ok && !r.undef && ex.check(r.output, expected);
   const obtained = !r.ok ? `<span class="err">${esc(r.error)}</span>`
-    : r.undef ? "<code>undefined</code>"
+    : r.undef ? `<code>${prog.py ? "None" : "undefined"}</code>`
       : `<code>${esc(describe(r.output))}</code>`;
 
   out.innerHTML = `
@@ -1186,7 +1395,10 @@ function openExercise(ex) {
   else {
     renderPractice(ex);
     $("#motor-live-input").innerHTML = motorInputHTML(ex, "px");
-    motorLive = motorFor(ex, $("#motor-live"));
+    motorLive = motorFor(ex, $("#motor-live"), isPyEx(ex) ? {
+      lang: "py", hideCode: true,
+      onLine: (line, id) => { if (pracBlocks) pracBlocks.highlight(id); },
+    } : {});
   }
 
   updateTabsState();

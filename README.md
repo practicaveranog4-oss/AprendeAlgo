@@ -26,22 +26,24 @@ Cada ejercicio sigue el mismo camino:
 
 ## Estado actual del proyecto
 
-**Versión 0.8: el motor dibuja toda función recursiva con la plantilla DIVIDE / RESUELVE / COMBINA y el modo 🎁 Confiar** (sobre la versión 0.7, que agregó el ejercicio de prueba del Problema del Viajante con bloques estilo Scratch). Lo que está hecho:
+**Versión 0.9: los ejercicios 1 y 2 se trabajan en Python con bloques estilo Scratch, la lección anima 10 algoritmos recursivos clásicos y se puede ocultar la recursión** (sobre la versión 0.8, que hizo de la plantilla DIVIDE / RESUELVE / COMBINA con el modo 🎁 Confiar el estilo del motor). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
 | Página de inicio | Los 7 ejercicios separados en tablas por categoría: **Algoritmos recursivos** (caso base + llamada recursiva), **Programación dinámica** (subestructura óptima + función de recurrencia), **Algoritmos iterativos** (bucle invariante + complejidad temporal) y **Problemas NP-difíciles** (trilema: generalidad, exactitud y velocidad), cada una con su conteo de resueltos. Cada tarjeta tiene etiquetas (tema, tipo y dificultad) y estado: *Nuevo*, *Lección vista* o *Resuelto*. Barra de progreso global en la parte superior. |
 | Lecciones | Explicación breve de la técnica, tabla de etapas y preguntas rápidas con retroalimentación. Las lecciones de los ejercicios interactivos no muestran la fórmula: el estudiante la deduce jugando. |
-| Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y **cada línea que se ejecuta** con el valor de sus variables, y arma solo el **árbol de llamadas** con la plantilla: cada llamada es una nube con flechas **DIVIDE**, **RESUELVE** y **COMBINA**. Tiene dos modos: **🎁 Confiar** (por defecto: las llamadas recursivas quedan cerradas como una flecha 🎁 que solo entrega su resultado; clic para abrirlas y − para cerrarlas) y **🌀 Rastrear** (se abren todas, en orden de ejecución). Probado también con factorial, Fibonacci y mergesort. Muestra el código con la línea actual resaltada, el panel de variables (marca la que acaba de cambiar), la pila de llamadas y un mensaje por paso que explica qué ocurre. Reproducir y pausar, avanzar y retroceder, barra de pasos y velocidad. Se usa en la lección (con la solución) y en la práctica (con el código del estudiante, **mientras escribe**). |
-| Editor de código | Números de línea, tecla `Tab` para indentar, sangría automática al pulsar `Enter` y `Ctrl + Enter` para ejecutar. El código se guarda automáticamente. |
-| Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `console.log` aparece en una consola. |
+| Motor de animaciones | Ejecuta una función recursiva simple, registra cada llamada (lo que recibe y lo que devuelve) y **cada línea que se ejecuta** con el valor de sus variables, y arma solo el **árbol de llamadas** con la plantilla: cada llamada es una nube con flechas **DIVIDE**, **RESUELVE** y **COMBINA**. Tiene tres modos: **🙈 Ocultar recursión** (solo la llamada principal; las llamadas recursivas quedan en una caja y su resultado se ve como un valor más), **🎁 Confiar** (por defecto: las llamadas recursivas quedan cerradas como una flecha 🎁 que solo entrega su resultado; clic para abrirlas y − para cerrarlas) y **🌀 Rastrear** (se abren todas, en orden de ejecución). Se ve como el diagrama de la plantilla: papel cuadriculado, nubes de **Entrada**, cajas de **Salida** alineadas y flechas COMBINA. El panel va ordenado de arriba abajo: modos y controles, barra de pasos, mensaje, animación y, al final, variables y pila de llamadas. Se usa en la lección y en la práctica (con el programa del estudiante, **mientras lo arma**). |
+| Python en bloques | En los ejercicios 1 y 2 el algoritmo se escribe en **Python con bloques estilo Scratch** (Blockly): `def`, `if` / `else`, `for`, `while`, `return`, asignaciones, listas (`append`, `extend`, `len`, índices y cortes) y llamadas. Al lado, la animación marca en amarillo el **bloque que se está ejecutando**. Los bloques se traducen línea por línea a JavaScript para ejecutarlos, sin que el estudiante lo vea. |
+| Algoritmos recursivos para elegir | En la lección de los ejercicios 1 y 2, unos botones cargan otro algoritmo en los bloques y en la animación: factorial, suma de una lista, invertir un texto, potencia rápida, MCD de Euclides, Fibonacci, búsqueda binaria, MergeSort, Torres de Hanoi y permutaciones, cada uno con su idea DIVIDE / RESUELVE / COMBINA y sus entradas de ejemplo. |
+| Práctica con bloques | El estudiante arma su función con bloques de Python (se guardan solos). Botón **📕 Ocultar enunciado** para tener más espacio. La solución de referencia se muestra en Python y se puede cargar en los bloques. |
+| Pruebas automáticas | 8 pruebas para el ejercicio 1 y 7 para el ejercicio 2. Cada prueba muestra la llamada, el valor esperado y el obtenido. Lo que se imprima con `print` aparece en una consola. |
 | Ejercicios interactivos | Ejercicios 3 y 4, en tres etapas: **A** jugar el problema, **B** descubrir la subestructura (preguntas guiadas y mini-juegos con cada subproblema) y **C** armar la recurrencia con bloques. Cada error se explica con una animación. Ejercicio 5: QuickSort con fichas, pivote, caso base, portal recursivo y un árbol de recursión que se puede sabotear. Ejercicio 6: Euclides (invariante con un rectángulo que se corta en cuadrados y complejidad con barras) y búsqueda lineal, conectadas a un osciloscopio que grafica las mediciones contra Ω(1), O(log n), Θ(n) y O(n²). Ejercicio 7 (prueba): Problema del Viajante armado con bloques estilo Scratch; AprendeAlgo analiza el programa, dice qué paradigma se inventó y qué vértices del trilema cumple. |
 | Ayudas | 3 pistas por ejercicio de código que se desbloquean de a una. La solución de referencia queda **bloqueada 🔒 hasta ver las 3 pistas** y luego pide confirmación. Botón de pista en la mochila y en los gatos. |
 | Entrada personalizada | El usuario puede ejecutar su función con su propia entrada y compararla con el resultado correcto. |
 | Seguridad del código del usuario | Se ejecuta en un *Web Worker* con un **límite de 3 segundos**, así un bucle infinito no congela la página. Se detecta el desbordamiento de pila (falta de caso base). |
-| Validaciones didácticas | En el ejercicio 1 se prohíben `.flat()` y `.flatMap()`. Si las pruebas pasan pero no se detecta una llamada recursiva, aparece un aviso. |
-| Progreso | Lección vista, código, pistas usadas y ejercicios resueltos se guardan en el navegador (`localStorage`). |
-| Diseño | Selector de **modo claro / oscuro** en la barra superior para toda la interfaz (la elección se guarda; la primera vez se usa el tema del sistema). Adaptable a escritorio, tablet y móvil. Sin dependencias externas. |
+| Validaciones didácticas | Si a un bloque le falta algo, se marca en rojo. Si las pruebas pasan pero no se detecta una llamada recursiva, aparece un aviso. |
+| Progreso | Lección vista, bloques, pistas usadas y ejercicios resueltos se guardan en el navegador (`localStorage`). |
+| Diseño | Selector de **modo claro / oscuro** en la barra superior para toda la interfaz (la elección se guarda; la primera vez se usa el tema del sistema). Adaptable a escritorio, tablet y móvil. |
 
 ---
 
@@ -73,7 +75,7 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 ### Requisitos
 
 - Un navegador moderno: Chrome, Edge, Firefox o Safari en versiones recientes.
-- No necesita conexión a internet, salvo el ejercicio 7, que carga la librería de bloques (Blockly) desde internet al abrirlo.
+- Los bloques (Blockly) se cargan desde internet en los ejercicios 1, 2 y 7. Sin conexión, los ejercicios 1 y 2 muestran el programa en Python como texto; los demás ejercicios no necesitan internet.
 
 ---
 
@@ -109,33 +111,33 @@ También puedes hacer doble clic en `index.html`. Debería funcionar en Chrome, 
 
 - **Técnica:** recursión. Dificultad: fácil.
 - **Contexto:** es común recibir de una API listas dentro de otras listas a profundidades desconocidas.
-- **Objetivo:** escribir `aplanar(arr)`, una función recursiva que devuelva un arreglo de un solo nivel **sin usar `.flat()`**.
-- **Entrada:** un arreglo con números enteros y sub-arreglos anidados.
-- **Salida:** un arreglo unidimensional con todos los números en el mismo orden.
+- **Objetivo:** armar con bloques de Python `aplanar(arr)`, una función recursiva que devuelva una lista de un solo nivel.
+- **Entrada:** una lista con números enteros y sub-listas anidadas.
+- **Salida:** una lista de un solo nivel con todos los números en el mismo orden.
 
-```js
-aplanar([1, [2, [3, [4]], 5]]);  // → [1, 2, 3, 4, 5]
+```python
+aplanar([1, [2, [3, [4]], 5]])  # → [1, 2, 3, 4, 5]
 ```
 
 **Lección:** la plantilla aplicada al problema: **DIVIDE** separa el arreglo en sus elementos, cada sub-arreglo se **RESUELVE** con una llamada recursiva (confiando en que devuelve su versión plana), y **COMBINA** junta los resultados en orden. Caso base: el arreglo vacío. Complejidad O(N).
 
-**Animación:** el motor genera el árbol de llamadas de `aplanar` con el diseño de la plantilla: nubes de **Entrada**, números que van **directo**, flechas **DIVIDE** y **COMBINA**, y cajas de **Salida** que se llenan a medida que se ejecuta cada línea. Por ejemplo, con `[1, [2, 3], 4]` se ve que el `1` va directo a la salida, que `[2, 3]` se resuelve en su propia llamada y entrega `[2, 3]`, y que el `4` completa `[1, 2, 3, 4]`.
+**Animación:** al lado de los bloques de Python, el motor genera el árbol de llamadas de `aplanar` con el diseño de la plantilla: nubes de **Entrada**, números que van **directo**, flechas **DIVIDE** y **COMBINA**, y cajas de **Salida** que se llenan a medida que se ejecuta cada línea. Por ejemplo, con `[1, [2, 3], 4]` se ve que el `1` va directo a la salida, que `[2, 3]` se resuelve en su propia llamada y entrega `[2, 3]`, y que el `4` completa `[1, 2, 3, 4]`.
 
 **Pruebas:** ejemplo del enunciado, varios niveles, arreglo vacío, arreglo ya plano, anidación muy profunda, sub-arreglos vacíos, ceros y negativos, y un caso grande.
 
 ### Ejercicio 2: Generador de paréntesis balanceados
 
 - **Técnica:** recursión con *backtracking*. Dificultad: media.
-- **Objetivo:** escribir `generarParentesis(n)`, que genere todas las combinaciones de `n` pares de paréntesis correctamente abiertos y cerrados.
+- **Objetivo:** armar con bloques de Python `generar_parentesis(n)`, que genere todas las combinaciones de `n` pares de paréntesis correctamente abiertos y cerrados.
 - **Entrada:** un entero `n` (1 ≤ n ≤ 8).
-- **Salida:** un arreglo de strings con todas las combinaciones válidas (el orden no importa).
+- **Salida:** una lista de textos con todas las combinaciones válidas (el orden no importa).
 
-```js
-generarParentesis(2);
-// → ["(())", "()()"]
+```python
+generar_parentesis(2)
+# → ["(())", "()()"]
 ```
 
-**Lección:** los paréntesis se explican como **caminos de montaña**: cada `(` sube y cada `)` baja; una cadena está balanceada si el camino nunca baja del suelo y termina en él. La receta recursiva tiene solo cuatro reglas: **subir** si quedan subidas (`abiertos < n`), **bajar** si estás sobre el suelo (`cerrados < abiertos`), **confiar** en la llamada recursiva y juntar las listas, y el **caso base** (el camino tiene `2·n` pasos). La función es recursiva por sí misma: `generarParentesis(n, actual = "", abiertos = 0, cerrados = 0)`.
+**Lección:** los paréntesis se explican como **caminos de montaña**: cada `(` sube y cada `)` baja; una cadena está balanceada si el camino nunca baja del suelo y termina en él. La receta recursiva tiene solo cuatro reglas: **subir** si quedan subidas (`abiertos < n`), **bajar** si estás sobre el suelo (`cerrados < abiertos`), **confiar** en la llamada recursiva y juntar las listas, y el **caso base** (el camino tiene `2·n` pasos). La función es recursiva por sí misma: `generar_parentesis(n, actual="", abiertos=0, cerrados=0)`.
 
 **Animación:** el motor genera el árbol de llamadas para n = 1 a 3 con la plantilla y el modo 🎁 Confiar. Cada llamada muestra el dibujo del camino construido hasta ese momento, y cada cadena de la salida se dibuja como su camino de montaña.
 
@@ -233,6 +235,9 @@ AprendeAlgo/
 ├── script.js         # Lógica de la aplicación y ejercicios de código (1 y 2)
 ├── motor.js          # Motor de animaciones a partir del código
 ├── motor.css         # Estilos del árbol de llamadas
+├── bloques.js        # Python en bloques: Python → bloques → JavaScript, línea por línea
+├── bloques.css       # Estilos de los bloques de Python y del selector de algoritmos
+├── recursivos.js     # Catálogo de algoritmos recursivos clásicos para la lección
 ├── actividades.js    # Ejercicios interactivos sin código (3 y 4)
 ├── actividades.css   # Estilos de los ejercicios interactivos
 ├── actividades2.js   # Ejercicios interactivos 5 y 6 (QuickSort y complejidad)
@@ -299,6 +304,12 @@ Las animaciones no están hechas a mano: se generan desde el código.
 3. Con ese registro se arma el **árbol de llamadas** y una lista de eventos (entra una llamada, se ejecuta una línea, devuelve una llamada).
 4. `MotorView` dibuja el árbol con la plantilla y lo recorre evento por evento (en modo Confiar se saltan los pasos de las llamadas cerradas): la llamada actual, las que esperan a sus subproblemas, las que responden directo y lo que devuelve cada una. Al lado muestra el código con la línea actual, las variables y la pila de llamadas.
 5. Hay límites de llamadas, de pasos y de profundidad: si se superan, se avisa que falta el caso base o que la entrada es muy grande.
+
+### Python en bloques
+
+1. `pyToBlocks` lee un programa de Python (texto) y lo convierte en bloques de Blockly. Así cada ejercicio o algoritmo del catálogo solo se escribe en Python.
+2. `pyGen` recorre los bloques y produce **una línea de JavaScript por cada línea de Python**, con funciones de apoyo para que se comporte como Python (`len`, sumar listas, índices negativos, cortes, `range`, `==` entre listas, listas vacías como falso).
+3. El motor ejecuta ese JavaScript y avisa qué línea corre; con el mapa de líneas se resalta el bloque correspondiente y los mensajes muestran el código en Python (`True`, `None`, `'texto'`).
 
 Cada ejercicio solo agrega cómo dibujar sus valores (`fmtCall` y `fmtRet`), qué variable seguir dentro de cada llamada (`watch`) cómo dibujar cada elemento de la salida (`fmtItem`, opcional) y, si quiere, `parts` para separar lo que va directo de los subproblemas (ejercicio 1). El estilo plantilla (`"tpl"`) y el modo Confiar son el valor por defecto para cualquier función recursiva; `style: "tree"` deja el árbol simple. En la práctica, la animación se vuelve a generar cada vez que el estudiante deja de escribir.
 
@@ -369,7 +380,7 @@ Ideas para las siguientes etapas:
 
 ## Tecnologías
 
-- HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks. La única librería es Google Blockly, cargada desde CDN solo en el ejercicio 7.
+- HTML5, CSS3 (variables, Grid, Flexbox) y JavaScript (ES2020+), sin frameworks. La única librería es Google Blockly, cargada desde CDN en los ejercicios 1, 2 y 7.
 - Web Workers para ejecutar el código del usuario de forma aislada.
 - SVG para dibujar el diagrama de la plantilla, los caminos de montaña, el árbol de recursión, el rectángulo de Euclides, las barras, el osciloscopio, el grafo del Viajante y el triángulo del trilema.
 - Arrastrar y soltar (*drag and drop*) de HTML5 para las actividades interactivas.

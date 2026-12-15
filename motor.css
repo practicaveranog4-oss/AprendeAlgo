@@ -15,17 +15,17 @@
 .chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 700; }
 .small { font-size: .85rem; }
 
-.mt { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 1rem; margin-top: .6rem; }
-.mt-side { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
-.dc-row { display: flex; align-items: center; gap: .4rem; }
-.dc-row .scrub { min-width: 0; }
-.dc-row .speed { flex: 1; }
-.dc-row .speed input { flex: 1; }
-
-.mt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.mt-stats div { display: flex; flex-direction: column; padding: .35rem .2rem; border-radius: 9px; background: var(--mt-chip); text-align: center; }
-.mt-stats span { font-size: .68rem; color: var(--muted); }
-.mt-stats b { font-family: var(--mono); font-size: .95rem; }
+/* Panel: barra de controles → pasos → mensaje → animación → datos */
+.mt { display: flex; flex-direction: column; gap: .55rem; margin-top: .6rem; min-width: 0; }
+.mt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.mt-play { display: flex; gap: .3rem; }
+.mt-bar .speed { display: flex; align-items: center; gap: .35rem; margin-left: auto; font-size: .85rem; color: var(--muted); }
+.mt-bar .speed input { width: 90px; }
+.mt-scrubrow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.mt-scrubrow .scrub { flex: 1 1 180px; min-width: 120px; }
+.mt-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 99px; background: var(--mt-chip); color: var(--muted); font-size: .76rem; white-space: nowrap; }
+.mt-chip b { font-family: var(--mono); color: var(--text); }
+.mt-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem .9rem; align-items: start; }
 
 .mt-panel h5 { margin: 0 0 .3rem; font-size: .82rem; }
 .mt-panel h5 .muted { font-weight: 500; }
@@ -226,20 +226,13 @@ svg.mt-links { position: absolute; top: 0; left: 0; z-index: 1; overflow: visibl
 .mtn-card.ok { border-color: #86efac; background: #f0fdf4; }
 .mtn-card.no { border-color: #fca5a5; background: #fef2f2; }
 
-/* En la práctica (columna más angosta) el panel lateral va arriba */
-.motor-card .mt { grid-template-columns: 1fr; }
-.motor-card .mt-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.motor-card .mt-stack { display: none; }
-.motor-card .mt-wrap { max-height: 520px; }
+.motor-card .mt-wrap { max-height: 560px; }
 .motor-card pre.mt-code { max-height: 170px; }
 
-@media (max-width: 920px) {
-  .mt { grid-template-columns: 1fr; }
-}
-
 /* ---------- Modos 🎁 Confiar / 🌀 Rastrear ---------- */
-.mt-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: .5rem; border-radius: 10px; background: var(--mt-chip, #eef1f6); }
-.mt-modes button { padding: .4rem .3rem; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.mt-modes { display: inline-grid; grid-template-columns: repeat(3, auto); gap: 3px; padding: 3px; border-radius: 10px; background: var(--mt-chip, #eef1f6); }
+.mt-modes button { padding: .38rem .65rem; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.mt-modes button:hover:not(.on) { background: rgba(127, 127, 127, .12); }
 .mt-modes button.on { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
 
 /* RESUELVE 🎁: llamada recursiva cerrada que solo entrega su resultado */
@@ -281,3 +274,53 @@ svg.mt-links { position: absolute; top: 0; left: 0; z-index: 1; overflow: visibl
 .dc-item.rich { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; height: auto; padding: 3px 5px; background: #fff; color: #263238; }
 .dc-item.rich svg { display: block; }
 .dc-item.rich code { padding: 0; border: 0; background: none; color: #263238; font-size: .68rem; }
+
+.mt.nocode .mt-codep { display: none; }
+
+
+/* =========================================================
+   Aspecto de la plantilla (como el diagrama de la lección):
+   papel cuadriculado, nubes de Entrada, flechas DIVIDE / RESUELVE / COMBINA
+   y cajas de Salida alineadas.
+   ========================================================= */
+.mt-wrap { min-height: 340px; border: 1px solid var(--border); border-radius: 14px; }
+.mt-tree { padding: 30px 84px 34px; }
+
+/* Nube de entrada (con sombra en toda la silueta) */
+.mt-head { position: relative; z-index: 1; display: inline-flex; align-items: center; filter: drop-shadow(0 3px 4px rgba(15, 23, 42, .18)); }
+.tp-cloud.mt-call { margin-top: 14px; padding: .5rem 1.05rem; font-size: .8rem; font-weight: 700; }
+.mt-node.tpl.root > .mt-head > .tp-cloud { padding: .65rem 1.5rem; background: #7f9696; font-size: .86rem; }
+.mt-node.tpl.waiting > .mt-head > .tp-cloud { background: #b9c6c6; color: #263238; }
+.mt-node.tpl.active > .mt-head > .tp-cloud { background: var(--primary); color: #fff; }
+.mt-node.tpl.cur > .mt-head > .tp-cloud { box-shadow: 0 0 0 4px rgba(91, 91, 214, .3); }
+.mt-num { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .25rem; border-radius: 99px; background: rgba(0, 0, 0, .18); font-size: .64rem; opacity: 1; }
+.mt-cap { position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.mt-head .mt-cap { top: calc(50% + 7px); }
+.mt-outwrap { position: relative; display: inline-flex; margin-top: 10px; }
+
+/* Hijos ordenados: columnas con la misma separación y salidas alineadas abajo */
+.mt-node.tpl > .mt-kids { gap: 30px; margin: 40px 0 44px; }
+.mt-node.tpl:not(.root) > .mt-kids { margin-bottom: 34px; }
+
+/* Cajas de salida */
+.mt-out { min-height: 34px; padding: 5px 7px; border-radius: 6px; box-shadow: 0 2px 5px rgba(15, 23, 42, .18); }
+.mt-out.root { min-width: 120px; min-height: 42px; padding: 8px 10px; }
+.dc-item { background: rgba(255, 255, 255, .2); }
+
+/* Etiquetas DIVIDE / RESUELVE / COMBINA con un borde del color del papel (no se tapan con las líneas) */
+.mt-links .lbl { paint-order: stroke; stroke: var(--mt-paper); stroke-width: 4px; stroke-linejoin: round; font-size: 12.5px; }
+.mt-links .ln-div { stroke-width: 1.8; }
+
+/* 🙈 Recursión oculta: la llamada principal es una caja que entrega su resultado */
+.mt-hidebox {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  margin: 30px 0 34px; padding: .6rem 1rem;
+  border: 2px dashed var(--mt-line); border-radius: 12px;
+  background: rgba(127, 127, 127, .08);
+  color: var(--text); font-size: .85rem; text-align: center;
+}
+.mt-hidebox span { color: var(--muted); font-size: .74rem; }
+.mt-hidebox::before { content: ""; position: absolute; left: 50%; top: -28px; height: 26px; border-left: 2px solid var(--mt-line); }
+.mt-hidebox::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -24px; border: 7px solid transparent; border-top: 12px solid #e8643a; border-bottom: 0; }
+.mt-node.hidden-rec > .mt-out { margin-top: 0; }
