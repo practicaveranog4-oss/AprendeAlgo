@@ -192,6 +192,32 @@ function pyRepr(v) {
   if (typeof v === "object") return `{${Object.entries(v).map(([k, x]) => `'${k}': ${pyRepr(x)}`).join(", ")}}`;
   return String(v);
 }
+/* ---------- Dibujo del dato según su tipo (en lugar de una nube) ---------- */
+
+/** Una lista se ve como casillas, una cadena como letras en fichas y un número como un número. */
+function dataHTML(v, depth = 0) {
+  if (Array.isArray(v)) {
+    if (!v.length) return `<span class="dv-list empty"><span class="dv-empty">vacía</span></span>`;
+    const shown = v.slice(0, 10).map((x) => `<span class="dv-cell">${dataHTML(x, depth + 1)}</span>`).join("");
+    return `<span class="dv-list ${depth ? "nested" : ""}">${shown}${v.length > 10 ? `<span class="dv-more">+${v.length - 10}</span>` : ""}</span>`;
+  }
+  if (typeof v === "string") {
+    if (!v.length) return `<span class="dv-str empty"><span class="dv-empty">"" vacía</span></span>`;
+    return `<span class="dv-str">${[...v].slice(0, 16).map((c) => `<span class="dv-ch">${esc(c)}</span>`).join("")}${v.length > 16 ? `<span class="dv-more">…</span>` : ""}</span>`;
+  }
+  if (typeof v === "number") return depth ? esc(String(v)) : `<span class="dv-num">${esc(String(v))}</span>`;
+  return `<span class="dv-num">${esc(pyRepr(v))}</span>`;
+}
+
+/** Nombre del tipo de dato, para la etiqueta del nodo. */
+function dataType(v) {
+  if (Array.isArray(v)) return "lista";
+  if (typeof v === "string") return "cadena";
+  if (typeof v === "number") return "número";
+  if (typeof v === "boolean") return "booleano";
+  return "";
+}
+
 function shortPy(v, max = 40) {
   const s = pyRepr(v);
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
@@ -216,7 +242,10 @@ class MotorView {
    *   fmtItem(valor)  cómo dibujar cada elemento de la salida (opcional),
    *   lang: "js" | "py"  cómo se escriben los valores (py: True, None, 'texto'),
    *   hideCode: true  oculta el panel de código (el código se ve en los bloques),
-   *   onLine(línea)  avisa qué línea del código se está ejecutando (para resaltar su bloque)
+   *   onLine(línea)  avisa qué línea del código se está ejecutando (para resaltar su bloque),
+   *   fmtNode(args)  cómo se dibuja el dato de cada llamada en el árbol (por defecto, según su tipo),
+   *   edge(argsPadre, argsHijo, k)  texto de la rama que va a cada subproblema (ej. "+ (" o "mitad izq."),
+   *   legend  explicación breve de cómo leer el árbol
    * }
    */
   constructor(root, o) {
@@ -252,6 +281,7 @@ class MotorView {
           <span class="mt-chip">🪜 <b class="mt-depth">0</b> niveles</span>
         </div>
         <div class="viz-msg mt-msg"></div>
+        ${o.legend ? `<div class="mt-legend">🌳 <span>${o.legend}</span></div>` : ""}
         <div class="mt-wrap"><div class="mt-tree"></div></div>
         <div class="mt-info">
           <div class="mt-panel mt-codep"><h5>📄 Código <span class="muted mt-code-who"></span></h5><pre class="mt-code"></pre></div>
@@ -352,6 +382,15 @@ class MotorView {
   }
 
   sv(v, max) { return this.o.lang === "py" ? shortPy(v, max) : shortValue(v, max); }
+  /** El dato de una llamada, dibujado según su tipo (lista, cadena, número…). */
+  node(args) {
+    if (this.o.fmtNode) return this.o.fmtNode(args);
+    const names = (this.trace && this.trace.params) || [];
+    const fn = `<span class="mt-fn">${esc(this.o.fnName)}</span>`;
+    if (args.length === 1) return `${fn}${dataHTML(args[0])}<span class="dv-type">${dataType(args[0])}</span>`;
+    return `${fn}<span class="dv-args">${args.map((a, i) => `<span class="dv-arg"><i>${esc(names[i] || "")}</i>${dataHTML(a)}</span>`).join("")}</span>`;
+  }
+
   call(args) { return this.o.fmtCall ? this.o.fmtCall(args) : `${this.o.fnName}(${args.map((a) => esc(this.sv(a, 30))).join(", ")})`; }
   ret(r) { return r.undef ? `<span class="mt-undef">${this.o.lang === "py" ? "None ⚠" : "undefined ⚠"}</span>` : this.o.fmtRet ? this.o.fmtRet(r.v) : esc(this.sv(r.v, 50)); }
   val(v) { return v === undefined ? "<i>sin valor</i>" : `<code>${esc(this.sv(v, 46))}</code>`; }
@@ -423,12 +462,12 @@ class MotorView {
       if (isRoot && this.mode === "hide" && n.kids.length) {
         // 🙈 Recursión oculta: solo la llamada principal, como una caja que entrega su resultado
         return `<div class="mt-node tpl root hidden-rec" data-id="${n.id}">
-          <div class="mt-head"><div class="mt-call tp-cloud"><span class="mt-num">#${n.id + 1}</span>${this.call(n.args)}</div></div>
+          <div class="mt-head"><div class="mt-call tp-data"><span class="mt-num">#${n.id + 1}</span>${this.node(n.args)}</div></div>
           <div class="mt-hidebox">🙈 <b>Recursión oculta</b><span>${n.count - 1} llamada${n.count === 2 ? "" : "s"} a sí misma que no se muestra${n.count === 2 ? "" : "n"}</span></div>
           <div class="mt-out root"></div></div>`;
       }
       const open = this.open.has(n.id) || isRoot;
-      const head = `<div class="mt-head">${isRoot ? `<span class="mt-cap in">Entrada</span>` : ""}<div class="mt-call tp-cloud" ${!isRoot && !open ? `data-open="${n.id}" title="Clic para abrir esta llamada"` : ""}><span class="mt-num">#${n.id + 1}</span>${this.call(n.args)}</div>${!isRoot && open && n.kids.length ? `<button class="mt-fold" data-fold="${n.id}" title="Cerrar: volver a confiar en esta llamada">−</button>` : ""}</div>`;
+      const head = `<div class="mt-head">${isRoot ? `<span class="mt-cap in">Entrada</span>` : ""}<div class="mt-call tp-data" ${!isRoot && !open ? `data-open="${n.id}" title="Clic para abrir esta llamada"` : ""}><span class="mt-num">#${n.id + 1}</span>${this.node(n.args)}</div>${!isRoot && open && n.kids.length ? `<button class="mt-fold" data-fold="${n.id}" title="Cerrar: volver a confiar en esta llamada">−</button>` : ""}</div>`;
       const out = isRoot ? `<div class="mt-outwrap"><span class="mt-cap out">Salida</span><div class="mt-out root"></div></div>` : `<div class="mt-out"></div>`;
       if (!n.kids.length) {
         return `<div class="mt-node tpl leaf ${isRoot ? "root" : ""}" data-id="${n.id}">${head}<div class="mt-base" title="Esta llamada no necesita subproblemas: responde sin llamar a nadie">responde directo ↓</div>${out}</div>`;
@@ -593,7 +632,8 @@ class MotorView {
     const line = cur && cur[0] === "l" ? cur[2] : id !== null ? st.line[id] : null;
     const shown = line == null ? null : this.shownLine(line);
     this.el.code.querySelectorAll(".ln").forEach((l) => l.classList.toggle("on", +l.dataset.ln === shown));
-    if (this.o.onLine) this.o.onLine(line == null ? null : line, this.lineMap && line != null ? (this.lineMap[line] || {}).id : null);
+    const lm = this.lineMap && line != null ? this.lineMap[line] || {} : {};
+    if (this.o.onLine) this.o.onLine(line == null ? null : line, lm.id || null, lm.py || null);
     const on = this.el.code.querySelector(".ln.on");
     if (on) this.el.code.scrollTop = on.offsetTop - this.el.code.clientHeight / 2;
     this.el.codeWho.textContent = id !== null ? `· llamada #${id + 1}` : "";
@@ -648,6 +688,11 @@ class MotorView {
         const top = box(p.sub !== undefined ? pel.querySelector(":scope > .mt-head > .mt-call, :scope > .mt-call") : pel);
         const bottom = box(p.sub !== undefined ? pel.querySelector(":scope > .mt-out, :scope > .mt-outwrap > .mt-out") : pel);
         const x = top.l + top.w / 2;
+        // Texto de la rama: qué subproblema es (ej. "+ (" o "mitad izq.")
+        if (this.o.edge && p.sub !== undefined && st.called.has(p.sub)) {
+          const lab = this.o.edge(n.args, t.nodes[p.sub].args, k);
+          if (lab) h += `<text x="${x}" y="${top.t - 7}" class="lbl edge" text-anchor="middle">${esc(lab)}</text>`;
+        }
         const shown = p.sub === undefined || st.called.has(p.sub);
         if (shown) h += `<path d="M${call.l + call.w / 2},${call.t + call.h} V${busY} H${x} V${top.t - 4}" class="ln-div" marker-end="url(#mt-ah)"/>`;
         // ¿Esta parte ya llegó a la salida?

@@ -137,3 +137,5 @@ html[data-theme="dark"] .mt-trust .shaft { background: #b8c4cc; }
 html[data-theme="dark"] .mt-trust .head { border-top-color: #b8c4cc; }
 html[data-theme="dark"] .mt-trust .cnt, html[data-theme="dark"] .mt-fold { background: var(--surface); color: var(--text); border-color: #3a4256; }
 html[data-theme="dark"] .mt-base { background: #12351f; color: #6ee7a0; }
+html[data-theme="dark"] .mt-links .lbl.edge { fill: #93c5fd; }
+html[data-theme="dark"] .bn-edge { color: #93c5fd; }

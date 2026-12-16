@@ -669,3 +669,46 @@ kbd {
   .step-line { display: none; }
   .global-progress .progress-track { display: none; }
 }
+
+/* ---------- Carrusel de ejercicios (se agregan hacia el lado) ---------- */
+.carousel-wrap { position: relative; display: flex; align-items: center; gap: .5rem; }
+.cards.carousel {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, calc((100% - 2.4rem) / 3));
+  grid-template-columns: none;
+  flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  padding: .4rem .2rem 1rem; scrollbar-width: thin; cursor: grab;
+}
+.cards.carousel > * { scroll-snap-align: start; }
+.cards.carousel.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+.cards.carousel.dragging a { pointer-events: none; }
+.car-btn {
+  flex-shrink: 0; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%;
+  background: var(--surface); color: var(--text); font-size: 1.5rem; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+}
+.car-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.car-btn:disabled { opacity: .3; cursor: default; }
+.carousel-wrap.no-scroll .car-btn { visibility: hidden; }
+.car-hint { margin: .1rem 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
+@media (max-width: 700px) { .cards.carousel { grid-auto-columns: 85%; } .car-btn { display: none; } }
+
+/* ---------- Felicitaciones al aprobar ---------- */
+.congrats { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: rgba(15, 23, 42, .55); animation: cg-fade .2s ease; }
+.congrats-card {
+  position: relative; overflow: hidden; width: min(480px, 100%); padding: 2rem 1.6rem 1.4rem;
+  border-radius: 18px; background: var(--surface); color: var(--text); text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .35); animation: cg-pop .35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.congrats-card h2 { margin: .3rem 0 .5rem; font-size: 1.7rem; }
+.congrats-card p { margin: .4rem 0; }
+.congrats-icon { font-size: 3.4rem; animation: cg-bounce 1.2s ease-in-out infinite; }
+.congrats-count { display: inline-block; margin-top: .6rem !important; padding: .3rem .8rem; border-radius: 99px; background: var(--mt-chip, rgba(91, 91, 214, .1)); font-size: .88rem; }
+.congrats-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.2rem; }
+.congrats-confetti { position: absolute; inset: 0; pointer-events: none; }
+.congrats-confetti i { position: absolute; top: -12px; left: var(--x); width: 8px; height: 14px; border-radius: 2px; background: var(--c); animation: cg-fall 2.4s var(--d) ease-in forwards; }
+@keyframes cg-fade { from { opacity: 0; } }
+@keyframes cg-pop { from { transform: scale(.7); opacity: 0; } }
+@keyframes cg-bounce { 50% { transform: translateY(-6px) rotate(-6deg); } }
+@keyframes cg-fall { to { transform: translateY(560px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .congrats-card, .congrats-icon, .congrats-confetti i { animation: none; } .congrats-confetti { display: none; } }
+.congrats-btns a { text-decoration: none; }

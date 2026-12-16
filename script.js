@@ -473,6 +473,10 @@ const EXERCISES = [
       // DIVIDE: cada número va directo a la salida; cada sub-arreglo es un subproblema
       parts: (args) => (Array.isArray(args[0]) ? args[0].map((x) => (Array.isArray(x) ? { sub: true } : { direct: x })) : null),
       fmtCall: (args) => `<span class="dc-in-txt">aplanar(${esc(show(args[0], 50))})</span>`,
+      // En el árbol, cada llamada muestra la lista que recibe (casillas; las sub-listas son cajas azules)
+      fmtNode: (args) => `<span class="mt-fn">aplanar</span>${dataHTML(args[0])}<span class="dv-type">lista</span>`,
+      edge: () => "sub-lista",
+      legend: "Cada nodo es una llamada y muestra la <b>lista</b> que recibe. DIVIDE la recorre <b>elemento por elemento</b> (no la parte a la mitad): los números bajan <b>directo</b> a la salida y cada <b>sub-lista</b> (caja azul) es una llamada nueva, más chica. COMBINA junta todo en orden.",
       fmtRet: (v) => `<code>${esc(show(v, 50))}</code>`,
     },
 
@@ -665,6 +669,16 @@ function aplanar(arr) {
       watch: ["salida"],
       // Cada cadena de la salida se dibuja como su camino de montaña
       fmtItem: (s) => (typeof s === "string" && s.length ? `${mountainSVG(s, s.length / 2, 5)}<code>${esc(s)}</code>` : esc(shortValue(s, 12))),
+      // En el árbol, cada llamada muestra la cadena construida: fichas llenas + casillas que faltan
+      fmtNode: (args) => {
+        const n = args[0], s = typeof args[1] === "string" ? args[1] : "";
+        const slots = [...Array(Math.max(2 * n, s.length)).keys()].map((i) =>
+          i < s.length ? `<span class="dv-ch">${esc(s[i])}</span>` : `<span class="dv-ch slot">·</span>`).join("");
+        return `<span class="mt-fn">generar_parentesis</span><span class="dv-str">${slots}</span>${mountainSVG(s, n, 6)}`
+          + `<span class="dv-type">cadena · ${s.length ? `${s.length} de ${2 * n} pasos` : `vacía, faltan ${2 * n} pasos`}</span>`;
+      },
+      edge: (p, c) => ((c[1] || "").endsWith("(") ? "⬆ agrega (" : "⬇ agrega )"),
+      legend: "Cada nodo es una llamada y muestra la <b>cadena</b> construida hasta ahora: las casillas punteadas son los pasos que faltan (por eso la raíz empieza vacía). El árbol no divide a la mitad: <b>se ramifica</b> en ⬆ agregar <code>(</code> y ⬇ agregar <code>)</code>, y cada hijo tiene un carácter más. Las hojas son cadenas completas (caso base) y COMBINA junta las listas que devuelven.",
       fmtCall: (args) => {
         const n = args[0], s = typeof args[1] === "string" ? args[1] : "";
         return `<span class="mt-fn">generar</span><span class="mt-mtn">${mountainSVG(s, n)}<code>"${esc(s)}"</code></span>`;
@@ -800,7 +814,7 @@ let current = null; // ejercicio abierto
 
 /** Categorías de la portada: cada ejercicio va en la tabla de su categoría. */
 const CATEGORIES = [
-  { icon: "🔁", title: "Algoritmos recursivos", focus: "Caso base + llamada recursiva (divide y vencerás)", ids: ["aplanar", "parentesis", "quicksort"] },
+  { icon: "🔁", title: "Algoritmos recursivos", focus: "Caso base + llamada recursiva (divide y vencerás)", ids: ["aplanar", "parentesis", "quicksort"], lab: true, carousel: true, congrats: true },
   { icon: "🧮", title: "Programación dinámica", focus: "Subestructura óptima + función de recurrencia", ids: ["mochila", "gatos"] },
   { icon: "⏱️", title: "Algoritmos iterativos", focus: "Bucle invariante + complejidad temporal", ids: ["complejidad"] },
   { icon: "🧭", title: "Problemas NP-difíciles", focus: "Trilema: generalidad, exactitud y velocidad (elige dos)", ids: ["viajante"] },
@@ -823,6 +837,18 @@ function exerciseCard(ex) {
     </a>`;
 }
 
+/** Tarjeta del Laboratorio (no es un ejercicio: no cuenta como resuelto). */
+function labCard() {
+  return `
+    <a class="ex-card lab-card" href="#/laboratorio">
+      <div class="ex-card-top"><span class="ex-card-num">Laboratorio</span><span class="status lab">Para explorar</span></div>
+      <h3>🔬 Visualizador de algoritmos recursivos</h3>
+      <p>No es un ejercicio: elige entre ${RECURSIVE_CLASSICS.length} algoritmos clásicos (factorial, Fibonacci, MergeSort, Torres de Hanoi…), cambia sus bloques de Python y mira cómo se ejecutan.</p>
+      <div class="tags"><span class="tag">Recursión</span><span class="tag">Visualización</span></div>
+      <span class="go">Explorar →</span>
+    </a>`;
+}
+
 function renderHome() {
   const byId = Object.fromEntries(EXERCISES.map((ex) => [ex.id, ex]));
   const used = new Set(CATEGORIES.flatMap((c) => c.ids));
@@ -838,9 +864,94 @@ function renderHome() {
           <div><h2>${c.icon} ${c.title}</h2>${c.focus ? `<p>${c.focus}</p>` : ""}</div>
           <span class="ex-cat-count">${solved} / ${list.length} resueltos</span>
         </header>
-        <div class="cards">${list.map(exerciseCard).join("")}</div>
+        ${c.carousel ? `
+        <div class="carousel-wrap">
+          <button class="car-btn prev" type="button" data-car="-1" aria-label="Ver los ejercicios anteriores">‹</button>
+          <div class="cards carousel">${list.map(exerciseCard).join("")}${c.lab ? labCard() : ""}</div>
+          <button class="car-btn next" type="button" data-car="1" aria-label="Ver más ejercicios">›</button>
+        </div>
+        <p class="car-hint">↔ Desliza hacia el lado (o usa las flechas) para ver todos los ejercicios.</p>`
+        : `<div class="cards">${list.map(exerciseCard).join("")}${c.lab ? labCard() : ""}</div>`}
       </section>`;
   }).join("");
+  setupCarousels();
+}
+
+/* ---------- Carrusel: los ejercicios se agregan hacia el lado ---------- */
+
+function updateCarouselButtons(track) {
+  const wrap = track.closest(".carousel-wrap");
+  const max = track.scrollWidth - track.clientWidth - 2;
+  wrap.querySelector(".prev").disabled = track.scrollLeft <= 2;
+  wrap.querySelector(".next").disabled = track.scrollLeft >= max;
+  wrap.classList.toggle("no-scroll", max <= 0);
+}
+
+function setupCarousels() {
+  $$(".carousel").forEach((track) => {
+    updateCarouselButtons(track);
+    track.addEventListener("scroll", () => updateCarouselButtons(track), { passive: true });
+    // Arrastrar con el mouse para deslizar (en pantallas táctiles ya se desliza con el dedo)
+    let down = null, moved = false;
+    track.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      down = { x: e.clientX, left: track.scrollLeft };
+      moved = false;
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      const dx = e.clientX - down.x;
+      if (Math.abs(dx) > 6) { moved = true; track.classList.add("dragging"); }
+      if (moved) track.scrollLeft = down.left - dx;
+    });
+    const up = () => { down = null; setTimeout(() => track.classList.remove("dragging"), 0); };
+    track.addEventListener("pointerup", up);
+    track.addEventListener("pointerleave", up);
+    // Si se arrastró, el clic no abre la tarjeta
+    track.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-car]");
+  if (!b) return;
+  const track = b.closest(".carousel-wrap").querySelector(".carousel");
+  const card = track.firstElementChild;
+  const step = card ? card.getBoundingClientRect().width + 19 : 340;
+  track.scrollBy({ left: +b.dataset.car * step, behavior: "smooth" });
+});
+window.addEventListener("resize", () => $$(".carousel").forEach(updateCarouselButtons));
+
+/* ---------- Felicitaciones al aprobar un ejercicio (categorías con congrats) ---------- */
+
+function showCongrats(ex) {
+  const cat = CATEGORIES.find((c) => c.ids.includes(ex.id));
+  const ids = cat ? cat.ids : [];
+  const next = EXERCISES.find((e) => e.id === ids[ids.indexOf(ex.id) + 1]);
+  const done = ids.filter((id) => Progress.get(id).solved).length;
+  const confetti = Array.from({ length: 28 }, (_, i) =>
+    `<i style="--x:${Math.round(Math.random() * 100)}%;--d:${(Math.random() * 0.8).toFixed(2)}s;--c:${["#6d5df5", "#f59e0b", "#22c55e", "#ef4444", "#3b82f6"][i % 5]}"></i>`).join("");
+  const box = document.createElement("div");
+  box.className = "congrats";
+  box.innerHTML = `
+    <div class="congrats-card" role="dialog" aria-modal="true" aria-labelledby="congrats-title">
+      <div class="congrats-confetti">${confetti}</div>
+      <div class="congrats-icon">🏆</div>
+      <h2 id="congrats-title">¡Felicitaciones!</h2>
+      <p>Aprobaste el <b>Ejercicio ${ex.num}: ${esc(ex.title)}</b>.</p>
+      <p class="muted">Usaste la recursión: un caso base, subproblemas más chicos del mismo tipo y confianza en que la llamada recursiva entrega su parte. 🎁</p>
+      ${cat ? `<p class="congrats-count">${cat.icon} ${esc(cat.title)}: <b>${done} de ${ids.length}</b> aprobados</p>` : ""}
+      <div class="congrats-btns">
+        <button class="btn secondary" type="button" data-congrats="close">Seguir aquí</button>
+        ${next ? `<a class="btn primary" href="#/ejercicio/${next.id}" data-congrats="close">Siguiente: ${esc(next.title)} →</a>`
+          : `<a class="btn primary" href="#/" data-congrats="close">Volver a los ejercicios</a>`}
+      </div>
+    </div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", (e) => { if (e.target === box || e.target.closest("[data-congrats]")) close(); });
+  document.addEventListener("keydown", function onKey(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", onKey); } });
+  box.querySelector(".btn.primary").focus();
 }
 
 function updateGlobalProgress() {
@@ -894,7 +1005,7 @@ function motorArgs(ex, name) {
 
 function motorFor(ex, root, extra = {}) {
   const m = ex.motor;
-  const o = { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, style: m.style, parts: m.parts, ...extra };
+  const o = { fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, style: m.style, parts: m.parts, fmtNode: m.fmtNode, edge: m.edge, legend: m.legend, ...extra };
   Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]); // lo que no se indica usa el valor por defecto del motor
   return new MotorView(root, o);
 }
@@ -919,36 +1030,40 @@ function runLessonMotor() {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("#pyb-reset") && pyLesson && lessonAlgo) pyLesson.load(lessonAlgo.python).then(() => runLessonMotor());
-  const pick = e.target.closest("[data-algo]");
-  if (pick && current && current.python) selectLessonAlgo(current, pick.dataset.algo);
+  if (e.target.closest("#pyb-view") && pyLesson) togglePyView(pyLesson, $("#pyb-view"));
 });
 
-/* Bloques de Python de la lección (ejercicios con python) y algoritmos para elegir */
+/** Alterna un área de bloques entre bloques y Python puro, y actualiza el texto del botón. */
+function togglePyView(blocks, btn, on = !blocks.pyOn) {
+  blocks.showPython(on);
+  btn.textContent = on ? "🧱 Ver bloques" : "🐍 Ver Python";
+  btn.classList.toggle("on", on);
+}
+
+/* Bloques de Python de la lección (ejercicios con python) */
 let pyLesson = null, lessonAlgo = null;
 
-/** El algoritmo del ejercicio y los clásicos del catálogo (recursivos.js). */
+/** El algoritmo del ejercicio (los demás clásicos están en el Laboratorio). */
 function lessonAlgos(ex) {
-  const own = {
+  return [{
     id: "ex", name: ex.algoName || ex.title, icon: "⭐", idea: null, python: ex.python,
     examples: ex.motor.examples, defaultIndex: ex.motor.defaultIndex, motor: ex.motor,
-  };
-  return [own, ...RECURSIVE_CLASSICS];
+  }];
 }
 
 function setupPyLesson(ex) {
   const box = $("#pyb");
   const py = ex.motor && ex.python;
   box.classList.toggle("on", !!py);
-  $("#algo-pick").classList.toggle("hidden", !py);
   pyLesson = null;
   lessonAlgo = null;
   if (!py) return;
-  $("#algo-pick").innerHTML = `
-    <span class="algo-pick-lbl">🧠 Elige un algoritmo recursivo para verlo en acción:</span>
-    <div class="algo-btns">${lessonAlgos(ex).map((a) =>
-      `<button class="algo-btn" type="button" data-algo="${a.id}">${a.icon} ${esc(a.name)}${a.id === "ex" ? " <small>(este ejercicio)</small>" : ""}</button>`).join("")}</div>
-    <p class="algo-idea hidden" id="algo-idea"></p>`;
+  const old = $("#pyb-ws").nextElementSibling;
+  if (old && old.classList.contains("pyb-pytext")) old.remove(); // vista de Python del ejercicio anterior
+  $("#pyb-view").textContent = "🐍 Ver Python";
+  $("#pyb-view").classList.remove("on");
   const ws = $("#pyb-ws");
+  ws.classList.remove("hidden");
   ws.innerHTML = `<p class="muted small pyb-loading">Cargando los bloques…</p>`;
   pyLesson = new PyBlocks(ws, { onChange: () => runLessonMotor() });
   selectLessonAlgo(ex, "ex");
@@ -959,10 +1074,6 @@ function selectLessonAlgo(ex, id) {
   const algo = lessonAlgos(ex).find((a) => a.id === id);
   if (!algo || !pyLesson) return;
   lessonAlgo = algo;
-  document.querySelectorAll("[data-algo]").forEach((b) => b.classList.toggle("on", b.dataset.algo === id));
-  const idea = $("#algo-idea");
-  idea.classList.toggle("hidden", !algo.idea);
-  idea.innerHTML = algo.idea ? `${algo.icon} <b>${esc(algo.name)}:</b> ${algo.idea}` : "";
   $("#viz-input").innerHTML = algo.examples.map((e, i) =>
     `<button class="chip ${i === algo.defaultIndex ? "on" : ""}" data-lx="${i}">${esc(e.label)}</button>`).join("");
 
@@ -971,8 +1082,9 @@ function selectLessonAlgo(ex, id) {
   const m = algo.motor || {};
   const o = {
     fnName: ex.fnName, fmtCall: m.fmtCall, fmtRet: m.fmtRet, fmtItem: m.fmtItem, watch: m.watch, parts: m.parts,
+    fmtNode: m.fmtNode, edge: m.edge, legend: m.legend,
     lang: "py", hideCode: true, mode,
-    onLine: (line, bid) => { if (pyLesson) pyLesson.highlight(bid); },
+    onLine: (line, bid, py) => { if (pyLesson) pyLesson.highlight(bid, py); },
   };
   Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]);
   motorLesson = new MotorView($("#motor-lesson"), o);
@@ -1076,6 +1188,7 @@ function setupPracticeBlocks(ex) {
   $("#file-name").textContent = py ? "solucion.py · bloques" : "solucion.js";
   $("#kbd-hint").innerHTML = py ? "🧱 Arrastra bloques desde las categorías de la izquierda" : "<kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar";
   $("#btn-toggle-statement").classList.toggle("hidden", !py);
+  $("#btn-pyview").classList.toggle("hidden", !py);
   if (!py) return;
   if (!pracBlocks) {
     pracBlocks = new PyBlocks($("#prac-ws"), {
@@ -1086,6 +1199,8 @@ function setupPracticeBlocks(ex) {
       },
     });
   }
+  pracBlocks.mainName = pyToBlocks(ex.starterPy)[0].fields.NAME;
+  if (pracBlocks.pyOn) togglePyView(pracBlocks, $("#btn-pyview"), false);
   const saved = Progress.get(ex.id).py;
   const done = saved && saved.length ? pracBlocks.loadBlocks(saved) : pracBlocks.load(ex.starterPy);
   done.then(() => { if (current === ex) runLiveMotor(); });
@@ -1176,6 +1291,8 @@ function initEditor() {
     Progress.set(current.id, { hints: p.hints + 1 });
     updateHintButton(current);
   });
+
+  $("#btn-pyview").addEventListener("click", () => { if (pracBlocks) togglePyView(pracBlocks, $("#btn-pyview")); });
 
   $("#btn-toggle-statement").addEventListener("click", () => {
     const grid = $(".practice-grid");
@@ -1372,11 +1489,15 @@ async function runCustom() {
 
 /** Marca un ejercicio como resuelto (pruebas superadas o actividad completada). */
 function markSolved(ex) {
-  if (Progress.get(ex.id).solved) return;
+  // Felicitaciones cada vez que se aprueba un ejercicio de una categoría con "congrats" (recursivos)
+  const cat = CATEGORIES.find((c) => c.ids.includes(ex.id));
+  const congrats = cat && cat.congrats;
+  if (Progress.get(ex.id).solved) { if (congrats) showCongrats(ex); return; }
   Progress.set(ex.id, { solved: true });
   updateGlobalProgress();
   if (current === ex) updateTabsState();
-  toast("¡Ejercicio resuelto! 🎉");
+  if (congrats) showCongrats(ex);
+  else toast("¡Ejercicio resuelto! 🎉");
 }
 
 function openExercise(ex) {
@@ -1397,7 +1518,7 @@ function openExercise(ex) {
     $("#motor-live-input").innerHTML = motorInputHTML(ex, "px");
     motorLive = motorFor(ex, $("#motor-live"), isPyEx(ex) ? {
       lang: "py", hideCode: true,
-      onLine: (line, id) => { if (pracBlocks) pracBlocks.highlight(id); },
+      onLine: (line, id, py) => { if (pracBlocks) pracBlocks.highlight(id, py); },
     } : {});
   }
 
@@ -1410,10 +1531,18 @@ function openExercise(ex) {
 function route() {
   const match = location.hash.match(/^#\/ejercicio\/([\w-]+)/);
   const ex = match && EXERCISES.find((e) => e.id === match[1]);
+  const lab = location.hash.startsWith("#/laboratorio");
   if (motorLesson) motorLesson.pause();
   if (motorLive) motorLive.pause();
+  Lab.pause();
+  $("#view-lab").classList.toggle("hidden", !lab);
 
-  if (ex) {
+  if (lab) {
+    current = null;
+    $("#view-home").classList.add("hidden");
+    $("#view-exercise").classList.add("hidden");
+    Lab.open();
+  } else if (ex) {
     $("#view-home").classList.add("hidden");
     $("#view-exercise").classList.remove("hidden");
     openExercise(ex);

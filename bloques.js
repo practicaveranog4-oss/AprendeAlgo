@@ -577,8 +577,32 @@ class PyBlocks {
     this.ws.addChangeListener((e) => {
       if (e.isUiEvent || this.silent) return;
       clearTimeout(timer);
-      timer = setTimeout(() => this.o.onChange && this.o.onChange(this.program()), 450);
+      timer = setTimeout(() => { this.renderText(); if (this.o.onChange) this.o.onChange(this.program()); }, 450);
     });
+  }
+
+  /** Alterna entre los bloques y el mismo programa escrito como Python puro (solo lectura). */
+  showPython(on) {
+    this.pyOn = on;
+    if (!this.textEl) {
+      this.textEl = document.createElement("pre");
+      this.textEl.className = "pyb-pytext hidden";
+      this.el.after(this.textEl);
+    }
+    this.el.classList.toggle("hidden", on);
+    this.textEl.classList.toggle("hidden", !on);
+    if (on) this.renderText();
+    else if (this.ws) setTimeout(() => Blockly.svgResize(this.ws), 0);
+  }
+
+  renderText() {
+    if (!this.textEl) return;
+    const g = pyGen(this.program(), this.mainName);
+    if (g.error) { this.textEl.innerHTML = `<span class="pyb-texterr">✏️ ${g.error}</span>`; return; }
+    const hl = typeof highlightPy === "function" ? highlightPy : esc;
+    this.textEl.innerHTML = g.pyLines.map((l, i) =>
+      `<span class="ln" data-ln="${i + 1}"><i>${i + 1}</i>${hl(l) || " "}</span>`).join("")
+      + (g.missing.length ? `<span class="pyb-texterr">▢ = un hueco vacío en los bloques</span>` : "");
   }
 
   /** Muestra un programa de Python como bloques (o como texto, si no hay conexión para cargar los bloques). */
@@ -604,6 +628,7 @@ class PyBlocks {
       this.place();
     }
     this.cur = null;
+    this.renderText();
     return true;
   }
 
@@ -630,7 +655,16 @@ class PyBlocks {
     return b && b.getSvgRoot ? b.getSvgRoot() : null;
   }
 
-  highlight(id) {
+  highlight(id, pyLine) {
+    // En la vista de Python puro se marca la línea que se está ejecutando
+    if (this.textEl) {
+      this.textEl.querySelectorAll(".ln.on").forEach((l) => l.classList.remove("on"));
+      const ln = pyLine && this.textEl.querySelector(`.ln[data-ln="${pyLine}"]`);
+      if (ln) {
+        ln.classList.add("on");
+        if (this.pyOn) this.textEl.scrollTop = ln.offsetTop - this.textEl.clientHeight / 2;
+      }
+    }
     if (!this.ws || id === this.cur) return;
     const old = this.svg(this.cur);
     if (old) old.classList.remove("pyb-cur");

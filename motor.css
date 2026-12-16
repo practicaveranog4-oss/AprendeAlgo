@@ -324,3 +324,46 @@ svg.mt-links { position: absolute; top: 0; left: 0; z-index: 1; overflow: visibl
 .mt-hidebox::before { content: ""; position: absolute; left: 50%; top: -28px; height: 26px; border-left: 2px solid var(--mt-line); }
 .mt-hidebox::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -24px; border: 7px solid transparent; border-top: 12px solid #e8643a; border-bottom: 0; }
 .mt-node.hidden-rec > .mt-out { margin-top: 0; }
+
+/* =========================================================
+   Cada llamada se dibuja con su tipo de dato (no con una nube):
+   lista = casillas, cadena = letras en fichas, número = número.
+   ========================================================= */
+.tp-data.mt-call {
+  flex-direction: column; gap: 4px;
+  margin-top: 14px; padding: .45rem .7rem .4rem;
+  border: 2px solid #5f7777; border-radius: 12px;
+  background: #fff; color: #263238;
+  white-space: normal;
+}
+.tp-data .mt-num { position: absolute; top: -10px; left: -10px; background: #5f7777; color: #fff; }
+.tp-data .mt-fn { font-size: .72rem; color: #5f7777; }
+.mt-node.tpl.root > .mt-head > .tp-data { border-width: 3px; padding: .55rem .9rem .45rem; }
+.mt-node.tpl.waiting > .mt-head > .tp-data { opacity: .75; border-style: dashed; }
+.mt-node.tpl.active > .mt-head > .tp-data { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(91, 91, 214, .25); }
+.mt-node.tpl.active > .mt-head > .tp-data .mt-num { background: var(--primary); }
+.mt-node.tpl.done > .mt-head > .tp-data { border-color: #2c5c5c; }
+
+/* Lista: casillas (las sub-listas se ven como cajas dentro de las casillas) */
+.dv-list { display: inline-flex; align-items: stretch; border: 2px solid #334155; border-radius: 5px; background: #fff; }
+.dv-cell { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; padding: 2px 5px; border-right: 2px solid #334155; font-family: var(--mono); font-size: .82rem; font-weight: 700; color: #1e293b; }
+.dv-cell:last-child { border-right: 0; }
+.dv-list.nested { border-color: #4C97FF; border-radius: 4px; background: #eff6ff; }
+.dv-list.nested > .dv-cell { min-width: 20px; min-height: 20px; border-right-color: #4C97FF; font-size: .74rem; }
+.dv-list.empty, .dv-str.empty { border-style: dashed; padding: 2px 8px; }
+.dv-empty { color: #64748b; font-family: var(--mono); font-size: .74rem; font-style: italic; }
+.dv-more { align-self: center; padding: 0 5px; color: #64748b; font-size: .72rem; }
+
+/* Cadena: una ficha por letra; las casillas punteadas son las que faltan por llenar */
+.dv-str { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid #b45309; border-radius: 6px; background: #fffbeb; }
+.dv-ch { display: inline-grid; place-items: center; min-width: 20px; height: 24px; border-radius: 4px; background: #f59e0b; color: #fff; font-family: var(--mono); font-size: .86rem; font-weight: 800; }
+.dv-ch.slot { border: 2px dashed #f59e0b; background: transparent; color: transparent; }
+.dv-num { display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; border: 2px solid #15803d; border-radius: 99px; background: #f0fdf4; color: #14532d; font-family: var(--mono); font-size: .95rem; font-weight: 800; }
+.dv-args { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.dv-arg { display: inline-flex; align-items: center; gap: 4px; }
+.dv-arg > i { color: #64748b; font-size: .68rem; font-style: normal; font-family: var(--mono); }
+.dv-type { color: #64748b; font-size: .64rem; font-weight: 600; }
+
+/* Texto de cada rama y explicación de cómo leer el árbol */
+.mt-links .lbl.edge { fill: #1d4ed8; font-size: 11.5px; letter-spacing: 0; }
+.mt-legend { display: flex; gap: .45rem; align-items: flex-start; padding: .5rem .75rem; border: 1px dashed var(--border); border-radius: 10px; font-size: .84rem; color: var(--text); }

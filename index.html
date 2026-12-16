@@ -49,6 +49,68 @@
       <div class="cats" id="exercise-cards"></div>
     </section>
 
+    <!-- ===================== VISTA: LABORATORIO (no es un ejercicio) ===================== -->
+    <section id="view-lab" class="view hidden">
+      <a href="#/" class="link-back">← Volver a los ejercicios</a>
+      <div class="ex-header">
+        <span class="ex-number">🔬</span>
+        <div>
+          <h2>Laboratorio de algoritmos recursivos</h2>
+          <p class="ex-subtitle">No es un ejercicio: elige un algoritmo, cambia sus bloques y mira paso a paso cómo se ejecuta.</p>
+        </div>
+      </div>
+      <section class="card visualizer">
+        <div class="algo-pick" id="lab-pick"></div>
+        <div class="lab-modes" role="tablist">
+          <button class="lab-mode on" type="button" data-lab-mode="anim">🎬 Ver la animación</button>
+          <button class="lab-mode" type="button" data-lab-mode="build">🔨 Construir el árbol paso a paso</button>
+        </div>
+
+        <!-- Construir el árbol y el algoritmo al mismo tiempo -->
+        <div class="lab-build hidden" id="lab-build">
+          <p class="muted small">Empieza por la <b>raíz</b>: haz clic en una llamada del árbol y decide qué hacer con ella (¿caso base?, ¿cómo dividir?, ¿qué hacer con cada parte?, ¿cómo combinar?). Cada decisión correcta agrega su parte al algoritmo de la izquierda.</p>
+          <div class="pyb on">
+            <div class="pyb-code">
+              <div class="pyb-bar">
+                <b>🐍 El algoritmo que vas armando</b>
+                <div class="pyb-actions">
+                  <button class="btn small ghost" id="bld-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
+                  <button class="btn small ghost" id="bld-restart" type="button">↺ Empezar de nuevo</button>
+                </div>
+              </div>
+              <div class="pyb-ws" id="bld-ws"></div>
+            </div>
+            <div class="bld-main">
+              <div class="bld-panel" id="bld-panel"></div>
+              <div class="mt-wrap bld-wrap"><div class="bld-tree" id="bld-tree"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-anim" id="lab-anim">
+        <div class="viz-head">
+          <h3>🎬 Animación generada desde el código</h3>
+          <div class="viz-input" id="lab-input"></div>
+        </div>
+        <p class="muted small">Prueba los tres modos: <b>🙈 Ocultar recursión</b> (solo la llamada principal), <b>🎁 Confiar</b> (cada llamada recursiva entrega su resultado) y <b>🌀 Rastrear</b> (se abren todas las llamadas).</p>
+        <div class="pyb on">
+          <div class="pyb-code">
+            <div class="pyb-bar">
+              <b>🐍 El algoritmo en Python</b>
+              <div class="pyb-actions">
+                <button class="btn small ghost" id="lab-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
+                <button class="btn small ghost" id="lab-reset" type="button" title="Volver al programa original">↺ Original</button>
+              </div>
+            </div>
+            <p class="muted small pyb-tip">Cambia, arrastra o quita bloques: la animación se vuelve a generar sola. El bloque que se está ejecutando se marca en amarillo.</p>
+            <div class="pyb-ws" id="lab-ws"></div>
+          </div>
+          <div class="pyb-anim" id="lab-motor"></div>
+        </div>
+        </div>
+      </section>
+    </section>
+
     <!-- ===================== VISTA: EJERCICIO ===================== -->
     <section id="view-exercise" class="view hidden">
       <a href="#/" class="link-back">← Volver a los ejercicios</a>
@@ -81,12 +143,14 @@
             <div class="viz-input" id="viz-input"></div>
           </div>
           <p class="muted small">Esta animación no está hecha a mano: el motor ejecuta el código, registra cada llamada recursiva y arma el árbol de llamadas.</p>
-          <div class="algo-pick hidden" id="algo-pick"></div>
           <div class="pyb" id="pyb">
             <div class="pyb-code">
               <div class="pyb-bar">
                 <b>🐍 El algoritmo en Python</b>
-                <button class="btn small ghost" id="pyb-reset" type="button" title="Volver al programa original">↺ Original</button>
+                <div class="pyb-actions">
+                  <button class="btn small ghost" id="pyb-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
+                  <button class="btn small ghost" id="pyb-reset" type="button" title="Volver al programa original">↺ Original</button>
+                </div>
               </div>
               <p class="muted small pyb-tip">Cambia, arrastra o quita bloques: la animación de al lado se vuelve a generar sola. El bloque que se está ejecutando se marca en amarillo.</p>
               <div class="pyb-ws" id="pyb-ws"></div>
@@ -115,6 +179,7 @@
               <div class="editor-toolbar">
                 <span class="file-name" id="file-name">solucion.py</span>
                 <div class="toolbar-actions">
+                  <button class="btn ghost small" id="btn-pyview" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
                   <button class="btn ghost small" id="btn-toggle-statement" type="button" title="Ocultar el enunciado para tener más espacio para los bloques">📕 Ocultar enunciado</button>
                   <button class="btn ghost small" id="btn-hint">💡 Pista</button>
                   <button class="btn ghost small" id="btn-solution">👁 Ver solución</button>
@@ -179,5 +244,6 @@
   <script src="actividades3.js"></script>
   <script src="bloques.js"></script>
   <script src="recursivos.js"></script>
+  <script src="laboratorio.js"></script>
 </body>
 </html>
