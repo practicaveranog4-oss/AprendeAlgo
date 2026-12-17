@@ -1,249 +1,49 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AprendeAlgo — Aprende a resolver y visualizar algoritmos</title>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="motor.css">
-  <link rel="stylesheet" href="actividades.css">
-  <link rel="stylesheet" href="actividades2.css">
-  <link rel="stylesheet" href="actividades3.css">
-  <link rel="stylesheet" href="bloques.css">
-  <link rel="stylesheet" href="tema.css">
-  <script>
-    // Aplica el tema guardado antes de dibujar la página (así no parpadea)
-    try { const t = localStorage.getItem("aprendealgo-tema"); if (t === "oscuro" || t === "claro") document.documentElement.dataset.theme = t === "oscuro" ? "dark" : "light"; } catch (e) {}
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construir el árbol paso a paso</title>
+<script>try{const t=localStorage.getItem('recursion-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(_){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <!-- Barra superior -->
-  <header class="topbar">
-    <a href="#/" class="brand">
-      <span class="brand-logo">{ }</span>
-      <span>AprendeAlgo</span>
-    </a>
-    <div class="topbar-right">
-    <div class="theme-switch" role="group" aria-label="Tema de la interfaz">
-      <button type="button" data-theme-set="light" title="Modo claro">☀️ <span>Claro</span></button>
-      <button type="button" data-theme-set="dark" title="Modo oscuro">🌙 <span>Oscuro</span></button>
-    </div>
-    <div class="global-progress" title="Ejercicios resueltos">
-      <span id="progress-text">0 / 0 resueltos</span>
-      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    </div>
-    </div>
-  </header>
+<header>
+<div class="top">
+  <span class="app">🌳 Construir el árbol paso a paso</span>
+  <div class="theme" role="group" aria-label="Tema de la interfaz">
+    <button type="button" data-theme-set="light">☀️ Claro</button>
+    <button type="button" data-theme-set="dark">🌙 Oscuro</button>
+  </div>
+</div>
+<div class="pick"><label for="alg">Ejemplo</label><select id="alg"></select></div>
+<h1 id="h1">Recursión interactiva</h1>
+<div id="intro"></div>
+<details id="lesson"><summary>📖 Lección: cómo se divide, caso base y cómo se combina</summary><div id="lesson-body"></div></details>
+<p id="desc"></p>
+<form class="in" id="f">
+<input type="text" id="vals" value="" aria-label="Entrada" autocapitalize="off" autocomplete="off" spellcheck="false">
+<button class="pri" type="submit">Empezar</button>
+<button type="button" id="rnd">Aleatorio</button>
+</form>
+<p id="err"></p>
+</header>
+<div id="msg" aria-live="polite"></div>
+<div class="stage"><div class="tree" id="tree"></div></div>
+<aside id="tray" aria-label="Bandeja" hidden></aside>
+<nav class="bar"><div id="bar"></div></nav>
 
-  <main class="container">
-    <!-- ===================== VISTA: INICIO ===================== -->
-    <section id="view-home" class="view">
-      <div class="hero">
-        <h1>Aprende recursión, programación dinámica y análisis de algoritmos</h1>
-        <p>
-          Cada ejercicio comienza con una <strong>lección breve</strong> del algoritmo. Luego lo
-          practicas: en unos escribes tu propia solución y la compruebas con pruebas automáticas;
-          en otros (<strong>interactivos</strong>) resuelves el problema manipulando objetos, sin escribir código.
-        </p>
-      </div>
-      <div class="cats" id="exercise-cards"></div>
-    </section>
-
-    <!-- ===================== VISTA: LABORATORIO (no es un ejercicio) ===================== -->
-    <section id="view-lab" class="view hidden">
-      <a href="#/" class="link-back">← Volver a los ejercicios</a>
-      <div class="ex-header">
-        <span class="ex-number">🔬</span>
-        <div>
-          <h2>Laboratorio de algoritmos recursivos</h2>
-          <p class="ex-subtitle">No es un ejercicio: elige un algoritmo, cambia sus bloques y mira paso a paso cómo se ejecuta.</p>
-        </div>
-      </div>
-      <section class="card visualizer">
-        <div class="algo-pick" id="lab-pick"></div>
-        <div class="lab-modes" role="tablist">
-          <button class="lab-mode on" type="button" data-lab-mode="anim">🎬 Ver la animación</button>
-          <button class="lab-mode" type="button" data-lab-mode="build">🔨 Construir el árbol paso a paso</button>
-        </div>
-
-        <!-- Construir el árbol y el algoritmo al mismo tiempo -->
-        <div class="lab-build hidden" id="lab-build">
-          <p class="muted small">Empieza por la <b>raíz</b>: haz clic en una llamada del árbol y decide qué hacer con ella (¿caso base?, ¿cómo dividir?, ¿qué hacer con cada parte?, ¿cómo combinar?). Cada decisión correcta agrega su parte al algoritmo de la izquierda.</p>
-          <div class="pyb on">
-            <div class="pyb-code">
-              <div class="pyb-bar">
-                <b>🐍 El algoritmo que vas armando</b>
-                <div class="pyb-actions">
-                  <button class="btn small ghost" id="bld-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
-                  <button class="btn small ghost" id="bld-restart" type="button">↺ Empezar de nuevo</button>
-                </div>
-              </div>
-              <div class="pyb-ws" id="bld-ws"></div>
-            </div>
-            <div class="bld-main">
-              <div class="bld-panel" id="bld-panel"></div>
-              <div class="mt-wrap bld-wrap"><div class="bld-tree" id="bld-tree"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lab-anim" id="lab-anim">
-        <div class="viz-head">
-          <h3>🎬 Animación generada desde el código</h3>
-          <div class="viz-input" id="lab-input"></div>
-        </div>
-        <p class="muted small">Prueba los tres modos: <b>🙈 Ocultar recursión</b> (solo la llamada principal), <b>🎁 Confiar</b> (cada llamada recursiva entrega su resultado) y <b>🌀 Rastrear</b> (se abren todas las llamadas).</p>
-        <div class="pyb on">
-          <div class="pyb-code">
-            <div class="pyb-bar">
-              <b>🐍 El algoritmo en Python</b>
-              <div class="pyb-actions">
-                <button class="btn small ghost" id="lab-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
-                <button class="btn small ghost" id="lab-reset" type="button" title="Volver al programa original">↺ Original</button>
-              </div>
-            </div>
-            <p class="muted small pyb-tip">Cambia, arrastra o quita bloques: la animación se vuelve a generar sola. El bloque que se está ejecutando se marca en amarillo.</p>
-            <div class="pyb-ws" id="lab-ws"></div>
-          </div>
-          <div class="pyb-anim" id="lab-motor"></div>
-        </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- ===================== VISTA: EJERCICIO ===================== -->
-    <section id="view-exercise" class="view hidden">
-      <a href="#/" class="link-back">← Volver a los ejercicios</a>
-
-      <div class="ex-header">
-        <span class="ex-number" id="ex-number"></span>
-        <div>
-          <h2 id="ex-title"></h2>
-          <p class="ex-subtitle" id="ex-subtitle"></p>
-        </div>
-      </div>
-
-      <nav class="stepper" role="tablist">
-        <button class="step-tab active" data-tab="learn" role="tab">
-          <span class="step-num">1</span> Aprende el algoritmo
-        </button>
-        <span class="step-line"></span>
-        <button class="step-tab" data-tab="practice" role="tab" id="tab-btn-practice">
-          <span class="step-num">2</span> Resuelve el ejercicio <span class="lock" id="practice-lock">🔒</span>
-        </button>
-      </nav>
-
-      <!-- ---------- PESTAÑA 1: APRENDE ---------- -->
-      <div id="tab-learn" class="tab-panel">
-        <div id="lesson-content"></div>
-
-        <section class="card visualizer">
-          <div class="viz-head">
-            <h3>🎬 Animación generada desde el código</h3>
-            <div class="viz-input" id="viz-input"></div>
-          </div>
-          <p class="muted small">Esta animación no está hecha a mano: el motor ejecuta el código, registra cada llamada recursiva y arma el árbol de llamadas.</p>
-          <div class="pyb" id="pyb">
-            <div class="pyb-code">
-              <div class="pyb-bar">
-                <b>🐍 El algoritmo en Python</b>
-                <div class="pyb-actions">
-                  <button class="btn small ghost" id="pyb-view" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
-                  <button class="btn small ghost" id="pyb-reset" type="button" title="Volver al programa original">↺ Original</button>
-                </div>
-              </div>
-              <p class="muted small pyb-tip">Cambia, arrastra o quita bloques: la animación de al lado se vuelve a generar sola. El bloque que se está ejecutando se marca en amarillo.</p>
-              <div class="pyb-ws" id="pyb-ws"></div>
-            </div>
-            <div class="pyb-anim" id="motor-lesson"></div>
-          </div>
-        </section>
-
-        <div class="lesson-footer">
-          <button class="btn primary big" id="btn-understood">Entendido, ¡ir al ejercicio! →</button>
-        </div>
-      </div>
-
-      <!-- ---------- PESTAÑA 2: PRACTICA ---------- -->
-      <div id="tab-practice" class="tab-panel hidden">
-        <!-- Actividad interactiva (ejercicios sin código) -->
-        <div id="activity" class="activity hidden"></div>
-
-        <div class="practice-grid">
-          <!-- Enunciado -->
-          <aside class="card statement" id="statement"></aside>
-
-          <!-- Editor y resultados -->
-          <div class="workspace">
-            <div class="card editor-card">
-              <div class="editor-toolbar">
-                <span class="file-name" id="file-name">solucion.py</span>
-                <div class="toolbar-actions">
-                  <button class="btn ghost small" id="btn-pyview" type="button" title="Ver el mismo programa escrito como Python puro">🐍 Ver Python</button>
-                  <button class="btn ghost small" id="btn-toggle-statement" type="button" title="Ocultar el enunciado para tener más espacio para los bloques">📕 Ocultar enunciado</button>
-                  <button class="btn ghost small" id="btn-hint">💡 Pista</button>
-                  <button class="btn ghost small" id="btn-solution">👁 Ver solución</button>
-                  <button class="btn ghost small" id="btn-reset">↺ Reiniciar</button>
-                </div>
-              </div>
-              <!-- Bloques de Python (ejercicios con starterPy) -->
-              <div class="pyb-ws prac-ws hidden" id="prac-ws"></div>
-              <div class="editor" id="js-editor">
-                <div class="gutter" id="gutter" aria-hidden="true"></div>
-                <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-              </div>
-              <div class="editor-footer">
-                <span class="kbd-hint" id="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar</span>
-                <button class="btn primary" id="btn-run">▶ Ejecutar pruebas</button>
-              </div>
-            </div>
-
-            <div class="card motor-card">
-              <div class="viz-head">
-                <h3>🎬 Tu programa en acción</h3>
-                <div class="viz-input" id="motor-live-input"></div>
-              </div>
-              <p class="muted small">Se actualiza sola mientras cambias tu programa. Elige la entrada para probar.</p>
-              <div id="motor-live"></div>
-            </div>
-
-            <div id="hints" class="hints"></div>
-            <div id="solution-box" class="card solution-box hidden"></div>
-
-            <div class="card results-card">
-              <h3>Resultados</h3>
-              <div id="results" class="results">
-                <p class="muted">Ejecuta las pruebas para ver si tu solución es correcta.</p>
-              </div>
-              <div id="console-box" class="console hidden">
-                <div class="console-title">Consola (print)</div>
-                <pre id="console-out"></pre>
-              </div>
-            </div>
-
-            <div class="card custom-card">
-              <h3>🧪 Prueba con tu propia entrada</h3>
-              <div class="custom-row">
-                <input type="text" id="custom-input" class="text-input mono">
-                <button class="btn secondary" id="btn-custom">Ejecutar</button>
-              </div>
-              <div id="custom-out" class="custom-out"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="toast" class="toast"></div>
-
-  <script src="motor.js"></script>
-  <script src="script.js"></script>
-  <script src="actividades.js"></script>
-  <script src="actividades2.js"></script>
-  <script src="actividades3.js"></script>
-  <script src="bloques.js"></script>
-  <script src="recursivos.js"></script>
-  <script src="laboratorio.js"></script>
+<!-- Núcleo común: árbol, flechas, gestos, validación, lección, tema y progreso -->
+<script src="rv.js"></script>
+<!-- Un archivo por problema: cómo se divide (o qué decisión genera las ramas), caso base y cómo se combina -->
+<script src="problemas/quicksort.js"></script>
+<script src="problemas/mergesort.js"></script>
+<script src="problemas/aplanar.js"></script>
+<script src="problemas/maxsub.js"></script>
+<script src="problemas/monedas.js"></script>
+<script src="problemas/mochila.js"></script>
+<script>RV.start()</script>
 </body>
 </html>
