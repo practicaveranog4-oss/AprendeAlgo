@@ -1,98 +1,123 @@
-// Mochila 0/1 (programación dinámica), traída de "La Bóveda de la Mochila" de AprendeAlgo
-// · Decisión que genera las ramas: el primer objeto que queda va o no va. Se arrastra a 🎒 (va) o a 🚫 (no va);
-//   si va, la rama es una mochila con C − peso kg; si no va, la misma mochila. Hay que revisar los dos casos.
-// · Caso base: no quedan objetos → $0.
-// · Combina: a la rama en que el objeto va se le suma su valor y se escoge la de mayor valor.
+// Mochila 0/1 (programación dinámica), inspirada en la imagen clásica: una mochila de 15 kg y cinco libros.
+// · Decisión que genera las ramas: el libro que toca se arrastra a la mochila (va) o al basurero (se descarta);
+//   cada decisión crea una rama, con el libro sobre la flecha. Si no cabe, solo se puede descartar.
+// · Caso base: no quedan libros o la mochila no tiene capacidad → $0.
+// · Combina: primero se SUMA el libro a la rama en que va (se arrastra desde la flecha) y después se ESCOGE la de mayor valor.
 {
-const S=()=>RV.st;
-const EMO=['🏺','👑','🧭','📜'];
-const ob=i=>S().objs[i];
-function dp(c,i,memo={}){const O=S().objs;if(i>=O.length)return 0;const key=c+','+i;if(key in memo)return memo[key];
-  let b=dp(c,i+1,memo);if(O[i].w<=c)b=Math.max(b,O[i].v+dp(c-O[i].w,i+1,memo));return memo[key]=b}
-function mk(c,i,via=null){if(i>=S().objs.length)return RV.mk({c,i,via,state:'done',base:true,best:0});return RV.mk({c,i,via,state:'raw'})}
-const has=(n,z)=>(n.kids||[]).some(k=>k.n.via===z);
-const kid=(n,z)=>n.kids.find(k=>k.n.via===z).n;
-const complete=n=>has(n,'skip')&&(has(n,'take')||ob(n.i).w>n.c);
-const left=n=>S().objs.slice(n.i).map(o=>o.e).join(' ')||'ninguno';
-const chip=o=>`${o.e} ${o.w} kg · $${o.v}`;
-const res=n=>`<div class="arr"><span class="fx ok">valor $${n.best}</span></div>`;
+const {esc}=RV,S=()=>RV.st;
+const IT=()=>S().items;
+const COL=[['#b5ff84','#7fff2a'],['#99eaff','#55ddff'],['#cccccc','#888888'],['#ffc499','#ff9955'],['#ffcc00','#f4a700'],['#e9b3ff','#c86bff']];
+const bk=i=>`$${IT()[i].v} · ${IT()[i].w} kg`;
+const LOCK='Antes de seguir, completa este nivel: falta considerar otra decisión sobre este libro.';
 
-function decide(n,z){const o=ob(n.i);
-  if(has(n,z))return RV.err(`Ya existe la rama en que ${o.e} ${z==='take'?'va':'no va'}.`);
-  if(z==='take'&&o.w>n.c)return RV.err(`${o.e} pesa ${o.w} kg y en la mochila caben ${n.c} kg: no cabe. Solo queda dejarlo fuera.`);
-  n.kids=n.kids||[];n.kids.push({n:mk(z==='take'?n.c-o.w:n.c,n.i+1,z)});n.kids.sort((a,b)=>(a.n.via==='take')-(b.n.via==='take'));
-  const t=z==='take'?`✓ ${o.e} va: ocupa ${o.w} kg, así que quedan ${n.c} − ${o.w} = ${n.c-o.w} kg para los objetos que siguen. Nueva rama.`
-    :`✓ ${o.e} no va: no ocupa espacio, siguen libres los ${n.c} kg para los objetos que siguen. Nueva rama.`;
-  if(!complete(n)){n.state='gen';return RV.msg(t+` Falta el otro caso: que ${o.e} ${z==='take'?'no vaya':'sí vaya'}. Hay que revisar los dos antes de bajar.`)}
-  n.state='split';
-  return RV.msg(t+(o.w>n.c?` (${o.e} no cabe, así que no hay rama en que vaya.)`:'')+' Nivel completo. '+(n.kids.some(k=>k.n.state!=='done')?'Toca una rama para resolverla.':RV.toCombine(n)))}
+function bookSvg(b,s,cross=false){const it=IT()[b],[f,sp]=COL[b%COL.length],w=Math.round(s*.74),h=s,F='font-family="Geist,system-ui,sans-serif"';
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h*.93}" fill="${f}"/><rect width="${w*.17}" height="${h*.93}" fill="${sp}"/><rect x="${w*.17}" y="${h*.93}" width="${w*.83}" height="${h*.07}" fill="#eee"/>`
+    +`<text x="${w*.58}" y="${h*.42}" text-anchor="middle" ${F} font-weight="700" font-size="${(s*.22).toFixed(1)}" fill="#111">$${it.v}</text><text x="${w*.58}" y="${h*.7}" text-anchor="middle" ${F} font-size="${(s*.18).toFixed(1)}" fill="#111">${it.w}kg</text>`
+    +(cross?`<path d="M3 3L${w-3} ${h-3}M${w-3} 3L3 ${h-3}" stroke="#d40000" stroke-width="3" stroke-linecap="round"/>`:'')+`</svg>`}
+const TRASH='<svg width="44" height="48" viewBox="0 0 44 48" aria-hidden="true"><rect x="6" y="12" width="32" height="34" rx="4" fill="#9aa0a6"/><rect x="2" y="6" width="40" height="7" rx="3" fill="#6b7177"/><rect x="16" y="1" width="12" height="6" rx="2" fill="#6b7177"/><path d="M15 19v21M22 19v21M29 19v21" stroke="#6b7177" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const packSvg=(c,s)=>`<svg width="${Math.round(s*.8)}" height="${s}" viewBox="0 0 80 100" aria-hidden="true"><path d="M30 15a10 10 0 0 1 20 0" fill="none" stroke="#d40000" stroke-width="5"/><rect x="1" y="54" width="12" height="34" rx="5" fill="#d40000"/><rect x="67" y="54" width="12" height="34" rx="5" fill="#d40000"/><rect x="8" y="14" width="64" height="85" rx="7" fill="#ffcc00"/><path d="M12 15h56v26c0 7-56 7-56 0z" fill="#f4a700"/><rect x="20" y="14" width="6" height="40" rx="2" fill="#d40000"/><rect x="54" y="14" width="6" height="40" rx="2" fill="#d40000"/><path d="M26 66h28v12c0 5-28 5-28 0z" fill="#f4a700"/><rect x="14" y="44" width="52" height="21" rx="5" fill="#fff" stroke="#111" stroke-opacity=".25"/><text x="40" y="59.5" text-anchor="middle" font-family="Geist,system-ui,sans-serif" font-weight="700" font-size="15" fill="#111">${c} kg</text></svg>`;
 
-// Combinar: sumar el valor del objeto a la rama en que va y escoger la de mayor valor
-function comb(n,el,target){const o=ob(n.i);
-  if(n.state==='add'){
-    if(el.dataset.pick)return RV.err(`Antes de comparar, súmale a la rama en que ${o.e} va su valor ($${o.v}): arrastra ${o.e} a esa rama.`);
-    if(!target){S().msg=`Arrastra ${o.e} al espacio punteado de la rama en que va.`;return null}
-    const b=kid(n,'take').best;n.state='pick';
-    return RV.msg(`✓ Con ${o.e}: $${b} + $${o.v} = $${b+o.v}. Ahora <b>toca la opción con más valor</b>.`)}
-  const z=el.dataset.pick;if(!z)return null;
-  const val=q=>kid(n,q).best+(q==='take'?o.v:0),zs=n.kids.map(k=>k.n.via),mx=Math.max(...zs.map(val));
-  if(val(z)<mx){const w=zs.find(q=>val(q)===mx);return RV.err(`Esa opción da $${val(z)}, pero ${w==='take'?'con':'sin'} ${o.e} se llega a $${mx}: buscamos el <b>mayor</b> valor.`)}
-  n.win=z;n.best=val(z);n.state='done';n.comb=true;
-  const t=`Mochila de ${n.c} kg: lo mejor es ${z==='take'?'llevar':'no llevar'} ${o.e}, con $${n.best}.`;
-  if(n===S().root)return RV.msg(`¡Listo! ${t}`);RV.msg('✓ '+t);RV.afterDone(n);return true}
+function mk(c,i,via=null){if(i>=IT().length||c===0)return RV.mk({c,i,via,state:'done',base:true,best:{val:0,items:[]}});return RV.mk({c,i,via,state:'raw'})}
+const opts=n=>(IT()[n.i].w<=n.c?['in','out']:['out']);
+const used=n=>(n.kids||[]).map(k=>k.n.via.t);
+const missing=n=>opts(n).filter(t=>!used(n).includes(t));
+function dp(c,i,memo={}){const key=c+','+i;if(i>=IT().length||c===0)return{val:0,items:[]};if(memo[key])return memo[key];
+  const it=IT()[i],out=dp(c,i+1,memo);let b=out;
+  if(it.w<=c){const r=dp(c-it.w,i+1,memo);if(r.val+it.v>b.val)b={val:r.val+it.v,items:[i,...r.items]}}return memo[key]=b}
 
-RV.def('mochila',{name:'Mochila (PD)',title:'Mochila interactiva',h1:'La mochila',sample:'4:10, 5:9, 3:5; 8',label:'Objetos (peso:valor) y capacidad separados por punto y coma, por ejemplo 4:10, 5:9, 3:5; 8',
-  intro:'<p><b>Entrada:</b> una mochila que aguanta C kg y varios objetos, cada uno con su <b>peso</b> y su <b>valor</b>. Cada objeto es único y no se puede partir: va completo o no va.</p><p><b>Salida:</b> el <b>mayor valor</b> que se puede llevar sin pasarse del peso. Por ejemplo, con 8 kg y los objetos 🏺 (4 kg, $10), 👑 (5 kg, $9) y 🧭 (3 kg, $5), la respuesta es $15: 🏺 + 🧭.</p><p><b>Idea (programación dinámica):</b> en vez de probar todas las combinaciones, se decide <b>un objeto a la vez</b>: va o no va. Cada caso deja un subproblema del mismo tipo, con un objeto menos.</p>',
-  desc:'Arrastra el objeto a 🎒 (va) o a 🚫 (no va): cada caso crea una rama. Revisa los dos casos antes de bajar; luego resuelve las ramas, súmale el valor del objeto a la rama en que va y escoge la de mayor valor.',
+const sol=(items,val,s=30)=>`<span class="kitems">${items.length?items.map(b=>bookSvg(b,s)).join(''):'<span class="nope">∅</span>'}</span><b class="kval">$${val}</b>`;
+const solBox=(n,body,ctx,attr='')=>`<div class="arr"${attr}><span class="fx sol${ctx&&ctx.pick?' pk':''}${ctx&&ctx.win?' win':''}"${ctx&&ctx.pick?` data-drag data-k="${ctx.x}" data-p="${ctx.pick}"`:''} title="${ctx&&ctx.pick?'Escoger esta solución':'Solución'}">${body}</span></div>`;
+const res=(n,ctx)=>solBox(n,sol(n.best.items,n.best.val),ctx);
+const total=k=>k.n.best.val+(k.n.via.t==='in'?IT()[k.n.via.i].v:0);
+
+function decide(n,b,t){const p=RV.parentOf(n.id);
+  if(p&&p.state==='gen')return RV.err(LOCK);
+  if(n.state!=='raw'&&n.state!=='gen')return RV.err('Las decisiones de esta mochila ya están completas.');
+  const it=IT()[n.i];
+  if(b!==n.i)return RV.err(`Se decide sobre los libros en orden: en esta mochila toca decidir el libro de ${bk(n.i)}.`);
+  if(t==='in'&&it.w>n.c)return RV.err(`El libro pesa ${it.w} kg y en la mochila quedan ${n.c} kg: no cabe. Solo se puede descartar.`);
+  if(used(n).includes(t))return RV.err(`Ya existe la rama en que el libro ${t==='in'?'va en la mochila':'se descarta'}.`);
+  n.kids=n.kids||[];n.kids.push({n:mk(t==='in'?n.c-it.w:n.c,n.i+1,{t,i:n.i})});n.kids.sort((a,b)=>a.n.via.t==='in'?-1:1);
+  const done=!missing(n).length;n.state=done?'split':'gen';
+  const m=t==='in'?`✓ Si el libro va, se ganan $${it.v} y quedan ${n.c} − ${it.w} = ${n.c-it.w} kg para los libros que siguen: nueva rama.`:`✓ Si el libro se descarta, la mochila sigue con ${n.c} kg para los libros que siguen: nueva rama.`;
+  return RV.msg(done?m+' Nivel completo. '+(n.kids.some(k=>k.n.state!=='done')?'Toca una rama para resolverla.':RV.toCombine(n)):m+' ¿Qué otra decisión se puede tomar con este libro? Hay que considerarlas todas antes de bajar al siguiente nivel.')}
+
+const kIn=n=>n.kids.findIndex(k=>k.n.via.t==='in');
+// Combinar, paso 1: agregar el libro a la rama en que va (así esa rama cuenta su valor)
+function addBook(n,b,target){const k=n.kids[kIn(n)].n;
+  if(b!==k.via.i)return RV.err(`Ese no es el libro de esta decisión. En esta rama va el libro de ${bk(k.via.i)}.`);
+  if(target&&!target.classList.contains('slot')){RV.msg('Suelta el libro en el espacio punteado de la rama en que va.');return null}
+  n.state='pick';
+  return RV.msg(`✓ Con el libro: $${k.best.val} + $${IT()[b].v} = $${k.best.val+IT()[b].v}. Ahora sí se pueden comparar: <b>¿cuál opción escogerías?</b> Arrástrala al nodo de la solución (o tócala).`)}
+// Combinar, paso 2: escoger la opción de mayor valor
+function pick(n,x){
+  if(n.state==='add')return RV.err(`Antes de comparar, agrégale el libro a la rama en que va: arrástralo desde la flecha al espacio punteado. Sin él, esa rama no cuenta los $${IT()[n.i].v} del libro.`);
+  if(n.state!=='pick')return null;const k=n.kids[x],m=Math.max(...n.kids.map(total)),v=total(k);
+  if(v<m)return RV.err(`Esa opción da $${v}, pero hay otra que da $${m}. Buscamos el mayor valor.`);
+  n.pick=x;n.best=k.n.via.t==='in'?{val:v,items:[n.i,...k.n.best.items]}:{val:v,items:[...k.n.best.items]};n.state='done';n.comb=true;
+  const t=k.n.via.t==='in'?`Lo mejor es llevar el libro de ${bk(n.i)}: $${n.best.val}.`:`Lo mejor es descartar el libro de ${bk(n.i)}: la solución es la misma de esa rama, $${n.best.val}.`;
+  if(n===S().root)RV.msg('¡Listo! '+t);else{RV.msg('✓ '+t);RV.afterDone(n)}return true}
+// Las opciones: sin el libro, y con el libro (primero con el espacio para agregarlo; después, ya sumado)
+function cands(n,pk){const v=IT()[n.i].v;
+  return`<div class="cand cc" data-cmb="${n.id}">${n.kids.map((k,x)=>{const a=pk?` data-drag data-k="${x}" data-p="${n.id}"`:'',c=`br${pk?' pk':''}${n.comb&&x===n.pick?' win':''}`;
+    if(k.n.via.t==='out')return`<span class="${c}"${a} title="Sin el libro">${sol(k.n.best.items,k.n.best.val)}</span>`;
+    if(n.state==='add')return`<span class="${c}"${a} title="Con el libro">${sol(k.n.best.items,k.n.best.val)}<b class="pl">+</b><span class="slot sq" data-drop data-p="${n.id}" title="Arrastra aquí el libro"></span></span>`;
+    return`<span class="${c}"${a} title="Con el libro">${sol([n.i,...k.n.best.items],k.n.best.val+v)}</span>`}).join('')}</div>`}
+const pend=n=>`<div class="arr"><span class="fx sol pend" data-drop data-p="${n.id}" title="Arrastra o toca la opción que escogerías"><span class="q">?</span></span></div>`;
+
+RV.def('mochila',{name:'Mochila (PD)',title:'Mochila interactiva',h1:'La mochila',sample:'15; 4/12, 2/2, 2/1, 1/1, 10/4',label:'Capacidad y libros (valor/peso), por ejemplo 15; 4/12, 2/2, 2/1, 1/1, 10/4',
+  intro:'<p><b>Entrada:</b> una mochila que aguanta C kg y n libros, cada uno con su valor y su peso.</p><p><b>Salida:</b> los libros que conviene llevar: los de mayor valor total sin pasarse de la capacidad.</p><p><b>Idea (programación dinámica):</b> se decide sobre los libros en orden: el primero va en la mochila o se descarta. Cada decisión deja una mochila (quizás con menos capacidad) y menos libros por decidir: esos son los subproblemas. Se resuelven y se combinan para obtener la respuesta.</p>',
+  desc:'En cada nodo, arrastra el libro que toca a la mochila (va) o al basurero (se descarta): cada decisión crea una rama, con el libro sobre la flecha. Completa las dos decisiones antes de bajar al siguiente nivel. Para combinar, primero agrégale el libro a la rama en que va y después escoge la opción de mayor valor.',
   lesson:{pasos:[
-    ['Decisión','Se piensa en <b>un solo objeto</b>, el primero que queda: o va en la mochila o no va. <b>No va:</b> queda la misma mochila de C kg con los objetos que siguen. <b>Va:</b> queda una mochila de C − peso kg con los objetos que siguen.'],
-    ['Resolver 🎁','Cada caso es el mismo problema, con un objeto menos: se resuelve con una <b>llamada recursiva</b>.'],
-    ['Combinar','A la rama en que el objeto va se le <b>suma su valor</b>; luego se escoge la de <b>mayor valor</b>.'],
-    ['Caso base','Si no quedan objetos, el valor es <b>$0</b>.']],
-    extra:'<p>Un objeto que pesa más que lo que queda en la mochila no cabe: solo queda dejarlo fuera.</p><p><b>Función de recurrencia</b> (V(c, i): mejor valor con capacidad c usando los objetos desde el i):</p><p class="rec">V(c, n+1) = 0<br>V(c, i) = máx( V(c, i+1) , V(c − wᵢ, i+1) + vᵢ )   si wᵢ ≤ c<br>V(c, i) = V(c, i+1)   si wᵢ &gt; c</p><p><b>Subestructura óptima:</b> la mejor mochila se arma con la mejor solución de uno de sus dos subproblemas.</p>'},
-  doneRoot:'Mayor valor encontrado',doneSub:'Mochila resuelta',
-  parse(s){const p=s.split(/[;|]/);if(p.length!==2)return'Escribe los objetos (peso:valor) y la capacidad separados por punto y coma, por ejemplo 4:10, 5:9, 3:5; 8.';
-    const it=p[0].split(/[\s,]+/).filter(Boolean).map(x=>x.split(':').map(Number));
-    if(!it.length||it.some(q=>q.length!==2||q.some(y=>!Number.isInteger(y)||y<1)))return'Cada objeto se escribe peso:valor con enteros positivos, por ejemplo 4:10.';
-    if(it.length>4)return'Usa a lo más 4 objetos.';
-    if(it.some(([w,v])=>w>20||v>99))return'Los pesos van hasta 20 kg y los valores hasta $99.';
-    const c=Number(p[1].replace(/kg/i,'').trim());if(!Number.isInteger(c)||c<1||c>20)return'La capacidad debe ser un entero entre 1 y 20 kg.';
-    return{o:it.map(([w,v],k)=>({e:EMO[k],w,v})),c}},
-  random(){const P=[['4:10, 5:9, 3:5',8],['2:3, 3:4, 4:5',5],['5:9, 3:5, 2:2',7],['4:10, 2:2, 3:5',6]],q=P[Math.floor(Math.random()*P.length)];return q[0]+'; '+q[1]},
-  fresh(v){const st=RV.newState();st.objs=v.o;st.root=mk(v.c,0);st.sel=st.root.id;
-    st.msg=`La mochila aguanta ${v.c} kg. Decide el primer objeto, ${v.o[0].e}: <b>arrástralo</b> a 🎒 si va o a 🚫 si no va. Hay que revisar los dos casos.`},
-  top(n,live){const p=RV.parentOf(n.id),open=live&&(n.state==='raw'||n.state==='gen')&&!(p&&p.state==='gen');
-    let h=`<div data-top="${n.id}"${n.kids?` data-src="${n.id}"`:''}><div class="arr"><span class="fx">🎒 Mochila de <b>${n.c} kg</b> · objetos ${left(n)}</span></div>`;
-    if(open)h+=`<div class="mz"><span class="fx obj" data-drag data-p="${n.id}">${chip(ob(n.i))}</span><div class="arr">`
-      +`<span class="fx zone${has(n,'take')?' used':''}" data-drop data-p="${n.id}" data-z="take">🎒 va</span><span class="fx zone${has(n,'skip')?' used':''}" data-drop data-p="${n.id}" data-z="skip">🚫 no va</span></div></div>`;
-    h+='</div>';
-    if(n.how==='rec')h+=RV.dn('recursivo')+res(n);
+    ['Decisión','Se piensa en <b>un solo libro</b>, el que toca: o <b>va</b> en la mochila o se <b>descarta</b>. <b>Se descarta:</b> queda la misma mochila con los libros que siguen. <b>Va:</b> queda una mochila con <b>C − peso</b> kg y los libros que siguen. Si el libro no cabe, solo se puede descartar.'],
+    ['Resolver','Cada decisión deja el mismo problema, con un libro menos: se resuelve con una <b>llamada recursiva</b>.'],
+    ['Combinar','Primero se <b>suma</b> el valor del libro a la rama en que va (esa rama todavía no lo cuenta). Después se comparan las dos opciones y se <b>escoge</b> la de mayor valor.'],
+    ['Caso base','Si no quedan libros, o la mochila no tiene capacidad, el valor es <b>$0</b>.']],
+    extra:'<p><b>Función de recurrencia</b> (V(c, i): mejor valor con capacidad c usando los libros desde el i):</p><p class="rec">V(c, n+1) = 0<br>V(c, i) = máx( V(c, i+1) , V(c − wᵢ, i+1) + vᵢ )   si wᵢ ≤ c<br>V(c, i) = V(c, i+1)   si wᵢ &gt; c</p><p>El <b>+ vᵢ</b> es el paso que más se olvida: la rama en que el libro va resuelve el resto de la mochila, pero no cuenta el libro.</p>'},
+  doneRoot:'Mochila resuelta',doneSub:'Subproblema resuelto',dropTip:'Suelta el libro en la mochila (va) o en el basurero (se descarta).',
+  parse(s){const p=s.split(/[;|]/);if(p.length!==2)return'Escribe la capacidad y los libros separados por punto y coma, por ejemplo 15; 4/12, 2/2, 10/4.';
+    const c=Number(p[0].replace(/kg/i,'').trim()),its=p[1].split(/[,\s]+/).filter(Boolean).map(x=>x.replace(/[$kg]/gi,'').split('/').map(Number));
+    if(!Number.isInteger(c)||c<1||c>30)return'La capacidad debe ser un entero entre 1 y 30.';
+    if(!its.length||its.length>6||its.some(a=>a.length!==2||a.some(x=>!Number.isInteger(x)||x<1||x>99)))return'Escribe de 1 a 6 libros como valor/peso, con enteros entre 1 y 99.';
+    return{c,items:its.map(([v,w])=>({v,w}))}},
+  random(){const P=['15; 4/12, 2/2, 2/1, 1/1, 10/4','10; 6/5, 5/4, 4/3, 3/2','8; 5/4, 4/3, 3/2, 2/1','7; 10/5, 7/4, 4/3, 3/1'];return P[Math.floor(Math.random()*P.length)]},
+  fresh(v){const st=RV.newState();st.items=v.items;st.root=mk(v.c,0);st.sel=st.root.id;
+    st.msg=`Mochila de ${v.c} kg. Primero se decide el libro de ${bk(0)}: <b>arrástralo</b> a la mochila (va) o al basurero (se descarta).`},
+  top(n,live,ctx){const p=RV.parentOf(n.id),drop=live&&(n.state==='raw'||n.state==='gen')&&!(p&&p.state==='gen'),N=IT().length;
+    const dz=z=>drop?` data-drop data-z="${z}" data-p="${n.id}"`:'',rest=Array.from({length:N-n.i},(_,k)=>n.i+k);
+    // como en la imagen: la mochila al centro y los libros por decidir alrededor (el que toca, más grande)
+    const POS=[[10,12,-16],[212,14,18],[2,106,-8],[224,96,14],[54,168,9],[152,172,-9]];
+    let h=`<div class="arr" data-top="${n.id}"${n.kids?` data-src="${n.id}"`:''}><div class="kn"><div class="kscene">`
+      +`<span class="kpack${drop?' dz':''}"${dz('in')} title="Mochila: quedan ${n.c} kg">${packSvg(n.c,112)}</span>`
+      +rest.map((b,k)=>{const[x,y,r]=POS[k%POS.length];return`<span class="kb${k?'':' cur'}"${drop?` data-drag data-b="${b}" data-p="${n.id}"`:''} style="left:${x}px;top:${y}px;transform:rotate(${r}deg)" title="${k?'Libro por decidir':'Libro que toca decidir'}: ${bk(b)}">${bookSvg(b,k?46:60)}</span>`}).join('')
+      +(drop?`<span class="ktrash dz"${dz('out')} title="Basurero: descartar el libro">${TRASH}<small>descartar</small></span>`:'')
+      +(rest.length?'':'<small class="kno">sin libros</small>')+`</div></div></div>`;
+    if(n.how==='rec')h+=RV.dn('recursivo')+res(n,ctx);
     return h},
-  baseSol:n=>RV.dn('caso base: no quedan objetos')+res(n),
-  bottom(n){if(n.state!=='add'&&n.state!=='pick'&&!n.comb)return'';const o=ob(n.i),tap=n.state==='pick'||n.state==='add';
-    const c=n.kids.map(k=>{const q=k.n.via,a=tap?` data-drag data-p="${n.id}" data-pick="${q}"`:'',w=n.win===q?' win':'';
-      if(q==='skip')return`<span class="chip${w}"${a}>sin ${o.e}: <b>$${k.n.best}</b></span>`;
-      return`<span class="chip${w}"${a}>con ${o.e}: $${k.n.best} + ${n.state==='add'?`<span class="slot" data-drop data-p="${n.id}">?</span>`:`$${o.v} = <b>$${k.n.best+o.v}</b>`}</span>`}).join('<i>·</i>');
-    let h=`<div class="cand" data-cmb="${n.id}">${c}</div>`;
-    if(n.state==='add')h+=`<div class="mz"><span class="fx obj" data-drag data-p="${n.id}">${chip(o)}</span></div>`;
-    return h+(n.comb?res(n):'')},
-  edge:(n,x)=>`<span class="et">${n.kids[x].n.via==='take'?'con':'sin'} ${ob(n.i).e}</span>`,
-  locked(n){const p=RV.parentOf(n.id);return p&&p.state==='gen'?`Antes de seguir, completa este nivel: falta revisar el otro caso de ${ob(p.i).e}.`:''},
-  toCombine(n){const o=ob(n.i);
-    if(has(n,'take')){n.state='add';return`Las ramas están resueltas. En la rama en que ${o.e} va falta sumar su valor: <b>arrastra ${o.e}</b> al espacio punteado de esa rama.`}
-    n.state='pick';return`La rama está resuelta. Como ${o.e} no cabe, hay una sola opción: toca su resultado para subirlo.`},
-  bar(n,root){
-    if(n.state==='gen')return[RV.tip('Falta el otro caso: arrastra el objeto a la otra zona')];
-    if(n.state==='add')return[RV.tip('Arrastra el objeto a la rama en que va')];
-    if(n.state==='pick')return[RV.tip('Toca la opción con más valor')];
-    return[RV.tip('Arrastra el objeto a 🎒 va o a 🚫 no va'),!root&&RV.B('rec','🎁 Resolver recursivamente')]},
+  baseSol:(n,live,ctx)=>RV.dn('caso base')+res(n,ctx),
+  kid(n,x){return n.comb&&x===n.pick?{ctx:{win:true}}:{}},
+  bottom(n,live,ctx){
+    if(n.state==='add')return cands(n,live)+pend(n)+RV.cap('primero agrega el libro a la rama en que va');
+    if(n.state==='pick')return cands(n,live)+pend(n)+RV.cap('solución: arrastra aquí la opción que escogerías');
+    return n.comb?cands(n,false)+solBox(n,sol(n.best.items,n.best.val),ctx):''},
+  edge:(n,x)=>{const v=n.kids[x].n.via,dr=n.state==='add'&&v.t==='in';return`<span${dr?` data-drag data-b="${v.i}" data-p="${n.id}"`:''} title="${v.t==='in'?'El libro va':'El libro se descarta'}">${bookSvg(v.i,40,v.t==='out')}</span>`},
+  locked(n){const p=RV.parentOf(n.id);return p&&p.state==='gen'?LOCK:''},
+  toCombine(n){
+    if(kIn(n)>=0){n.state='add';return'Todas las ramas están resueltas. Antes de comparar, <b>agrégale el libro</b> a la rama en que va: arrástralo desde la flecha al espacio punteado.'}
+    n.state='pick';return'La rama está resuelta. Como el libro no cabía, hay una sola opción: arrástrala al nodo de la solución (o tócala).'},
+  splitBar:()=>[RV.tip('Resuelve las ramas pendientes')],
+  bar(n,root){if(n.state==='add')return[RV.tip('Arrastra el libro desde la flecha al espacio punteado')];
+    if(n.state==='pick')return[RV.tip('¿Cuál opción escogerías? Arrástrala al nodo de la solución')];
+    return n.state==='gen'?[RV.tip('Considera las dos decisiones: va o se descarta')]:[RV.tip('Arrastra el libro a la mochila o al basurero'),!root&&RV.B('rec','Resolver recursivamente')]},
   act(n,a){if(a==='rec'){n.how='rec';n.best=dp(n.c,n.i);n.state='done';
-    RV.msg(`Llamada recursiva: la mejor mochila de ${n.c} kg con ${left(n)} vale $${n.best}.`);RV.afterDone(n);return true}},
-  onDrag(n,{el,target}){
-    if(n.state==='add'||n.state==='pick')return comb(n,el,target);
-    if(n.state!=='raw'&&n.state!=='gen')return null;
-    if(!target||!target.dataset.z){S().msg=`Arrastra ${ob(n.i).e} a <b>🎒 va</b> (lo metes) o a <b>🚫 no va</b> (lo dejas fuera).`;return null}
-    return decide(n,target.dataset.z)},
-  selMsg:n=>({raw:'Mochila seleccionada. Decide su primer objeto o resuélvela recursivamente.',gen:'Falta el otro caso de este objeto.',split:'Resuelve sus ramas; con las dos resueltas, se combinan.',add:'Súmale el valor del objeto a la rama en que va.',pick:'Escoge la opción con más valor.',done:'Esta mochila ya está resuelta.'})[n.state]
+    RV.msg(`Llamada recursiva: con ${n.c} kg y los libros que quedan, lo mejor vale $${n.best.val}.`);RV.afterDone(n);return true}},
+  onDrag(n,{el,target,moved}){
+    if(el.dataset.k!=null){if(n.state==='pick'&&moved&&!target){RV.msg('Suelta la opción en el nodo de la solución (el recuadro con ?).');return null}return pick(n,+el.dataset.k)}
+    const b=+el.dataset.b;if(isNaN(b))return null;
+    if(n.state==='add'){if(moved&&!target){RV.msg('Suelta el libro en el espacio punteado.');return null}return addBook(n,b,target)}
+    if(!target){RV.msg('Arrastra el libro hasta la mochila (va) o hasta el basurero (se descarta).');return null}
+    return decide(n,b,target.dataset.z)},
+  selMsg:n=>({raw:'Mochila seleccionada. Arrastra el libro que toca a la mochila o al basurero, o resuélvela recursivamente.',gen:'Falta otra decisión sobre este libro.',split:'Resuelve sus ramas; con todas resueltas, se combinan.',add:'Agrégale el libro a la rama en que va.',pick:'Escoge la opción de mayor valor.',done:'Esta mochila ya está resuelta.'})[n.state]
 });
 }
+

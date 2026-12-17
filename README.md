@@ -5,8 +5,8 @@ Aplicación web educativa para **aprender a resolver y visualizar problemas de a
 Cada problema tiene la mecánica más intuitiva para él:
 
 1. **Divide (o decide):** se corta el arreglo con un gesto de tijera, o se arrastra una moneda u objeto al nodo para crear las ramas.
-2. **Resuelve:** cada subproblema se resuelve igual, a mano, o se confía 🎁 en la llamada recursiva.
-3. **Combina:** se hace la operación a mano (concatenar, mezclar arrastrando el menor entre i y j, escoger la rama con menos monedas o con más valor).
+2. **Resuelve:** cada subproblema se resuelve igual, a mano, o se confía en la llamada recursiva (botón **Resolver recursivamente**).
+3. **Combina:** se hace la operación a mano (concatenar, mezclar arrastrando el menor entre i y j, escoger la rama con menos monedas o con más valor, o sumar las formas).
 
 > Cada error se explica en el momento y todo queda registrado como un árbol con flechas.
 
@@ -27,15 +27,17 @@ Cada problema tiene la mecánica más intuitiva para él:
 
 ## Estado actual del proyecto
 
-**Versión 2.0: la aplicación se rehízo sobre el código de *Recursión interactiva* (pedido del profesor) y ahora su centro es Construir el árbol paso a paso.** Tiene un motor común y un archivo corto por problema. De la versión 1.0 se trajeron las lecciones, los textos, la mochila, el modo oscuro y el progreso guardado. La versión 1.0 completa sigue en el historial de git (commit `12b1f72`). Lo que está hecho:
+**Versión 2.1: nuevo problema La rana en la escalera (combinar sumando), mochila con libros que obliga a sumar el libro antes de comparar, nueva versión de Cambio de monedas y botones con texto** (sobre la versión 2.0, que rehízo la aplicación sobre el código de *Recursión interactiva*, pedido del profesor, con Construir el árbol paso a paso como centro). Tiene un motor común y un archivo corto por problema. La versión 1.0 completa sigue en el historial de git (commit `12b1f72`). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
-| Constructor del árbol | 6 problemas en una lista **Ejemplo**: Quicksort, Mergesort, Aplanar listas anidadas, Subarreglo máximo, Cambio de monedas (PD) y Mochila (PD). Se elige la entrada (o **Aleatorio**) y se construye el árbol desde la raíz. Cada nodo se selecciona tocándolo. |
-| Combinar haciendo la operación | Sin menús de alternativas: en Quicksort y Aplanar se arrastran las partes al resultado en orden; en Mergesort se mezcla arrastrando el menor entre i y j; en Subarreglo máximo se calcula el cruce y se toca el mayor de los tres candidatos; en Monedas se escoge la rama con menos monedas y se le agrega su moneda; en la Mochila se suma el valor del objeto a la rama en que va y se escoge la de mayor valor. |
-| Errores explicados | Cada operación incorrecta se rechaza con una explicación (por ejemplo, "la rama de $1 usa 2 monedas, pero la de $3 usa 1" o "👑 pesa 5 kg y caben 4: no cabe") y el nodo vibra. Botón **Deshacer**. |
-| Lecciones | Cada problema muestra **Entrada / Salida / Idea** y una lección desplegable 📖 con **Dividir** (o **Decisión**), **Resolver 🎁**, **Combinar** y **Caso base**; Quicksort explica cómo el pivote cambia el árbol, y Monedas y Mochila muestran su función de recurrencia y la subestructura óptima. |
-| Mochila | Problema nuevo traído de *La Bóveda de la Mochila*: se arrastra el objeto a 🎒 *va* o a 🚫 *no va*, hay que revisar los dos casos antes de bajar, y cada rama queda rotulada "con" o "sin" el objeto. |
+| Constructor del árbol | 7 problemas en una lista **Ejemplo**: Quicksort, Mergesort, Aplanar listas anidadas, Subarreglo máximo, Cambio de monedas (PD), Mochila (PD) y Rana en la escalera (PD). Se elige la entrada (o **Aleatorio**) y se construye el árbol desde la raíz. Cada nodo se selecciona tocándolo. |
+| Combinar haciendo la operación | Sin menús de alternativas: en Quicksort y Aplanar se arrastran las partes al resultado en orden; en Mergesort se mezcla arrastrando el menor entre i y j; en Subarreglo máximo se calcula el cruce y se toca el mayor de los tres candidatos; en Monedas se arrastra al nodo de la solución la de menos monedas y se le agrega la moneda de su acción; en la Mochila primero se agrega el libro a la rama en que va y después se escoge la de mayor valor; en la Rana se suman las formas de las ramas. |
+| Errores explicados | Cada operación incorrecta se rechaza con una explicación (por ejemplo, "antes de comparar, agrégale el libro a la rama en que va" o "con un salto de 2 la rana se pasaría del último escalón") y el nodo vibra. Botón **Deshacer**. |
+| Lecciones | Cada problema muestra **Entrada / Salida / Idea** y una lección desplegable 📖 con **Dividir** (o **Decisión**), **Resolver**, **Combinar** y **Caso base**; Quicksort explica cómo el pivote cambia el árbol, Monedas y Mochila muestran su función de recurrencia y la Rana muestra que es la recurrencia de Fibonacci. |
+| Mochila | La mochila de la imagen clásica con los libros alrededor: el libro que toca se arrastra a la mochila (va) o al basurero (se descarta), con el libro sobre la flecha. Para combinar, **primero se agrega el libro a la rama en que va** (sin eso no se puede comparar) y después se escoge la opción de mayor valor. |
+| Rana en la escalera | Problema nuevo: ¿de cuántas formas sube la rana n escalones saltando 1 o 2? La rana se arrastra al escalón +1 o +2 y cada salto crea una rama; para combinar se **suman** las formas de las ramas, porque aquí se cuenta en vez de escoger. |
+| Botones | Todos los botones tienen texto (por ejemplo **Resolver recursivamente**), sin íconos. |
 | Progreso | El árbol de cada ejemplo se guarda en el navegador (`localStorage`); al volver se sigue donde se quedó. Los ejemplos terminados aparecen con ✓ en la lista. |
 | Diseño | Selector de **modo claro / oscuro** (se guarda; la primera vez se usa el tema del sistema). Funciona con mouse y con el dedo. |
 
@@ -80,8 +82,8 @@ También puedes hacer doble clic en `index.html`.
 3. Escribe una entrada y pulsa **Empezar**, o usa **Aleatorio**.
 4. Construye el árbol desde la raíz, siguiendo el mensaje de arriba y la barra de abajo:
    - **Cortar:** desliza el dedo (o el mouse) de arriba hacia abajo sobre el arreglo, como una tijera.
-   - **Arrastrar:** números, partes del resultado, monedas de la bandeja u objetos de la mochila.
-   - **Tocar un nodo** lo selecciona; **🎁 Resolver recursivamente** confía en la llamada recursiva para ese subproblema.
+   - **Arrastrar:** números, partes del resultado, monedas de la bandeja, libros de la mochila o la rana.
+   - **Tocar un nodo** lo selecciona; **Resolver recursivamente** (u **Ordenar recursivamente**) confía en la llamada recursiva para ese subproblema.
 5. Cuando se resuelve la raíz, el ejemplo queda marcado con **✓** en la lista.
 
 > Para empezar de cero, pulsa **Empezar** de nuevo, o borra los datos del sitio en el navegador.
@@ -96,12 +98,14 @@ También puedes hacer doble clic en `index.html`.
 | **Mergesort** | Cortar por la mitad con la tijera. | 0 o 1 elemento. | Mezclar arrastrando al resultado el menor entre i y j. |
 | **Aplanar listas anidadas** | Cortar la lista en todas sus comas de primer nivel. | Una lista con 0 o 1 número. | Arrastrar los pedazos aplanados en el mismo orden. |
 | **Subarreglo máximo** | Cortar por la mitad. | Un solo número. | Tocar dónde empieza y termina el mejor subarreglo que cruza el corte, y luego tocar el mayor entre izquierda, cruce y derecha. |
-| **Cambio de monedas (PD)** | ¿Cuál es la última moneda? Se arrastra cada moneda que cabe al nodo; cada una crea la rama M − moneda. Hay que crear todas las del nivel. | Vuelto $0 → 0 monedas; si ninguna moneda cabe, ∞. | Tocar la rama con menos monedas y arrastrarle su moneda: 1 + mínimo. |
-| **Mochila (PD)** | ¿El primer objeto va o no va? Se arrastra a 🎒 o a 🚫; hay que revisar los dos casos (si no cabe, solo "no va"). | No quedan objetos → $0. | Arrastrar el objeto a la rama en que va (suma su valor) y tocar la opción con más valor. |
+| **Cambio de monedas (PD)** | ¿Cuál es la última moneda? Se arrastra cada moneda que cabe al nodo; cada una crea la rama M − moneda. Hay que crear todas las del nivel. | Vuelto $0 → ninguna moneda; si ninguna moneda cabe, no se puede. | Arrastrar al nodo de la solución (?) la solución con menos monedas y agregarle la moneda de su acción: 1 + mínimo. |
+| **Mochila (PD)** | ¿El libro que toca va o se descarta? Se arrastra a la mochila o al basurero; hay que revisar los dos casos (si no cabe, solo se descarta). | No quedan libros o no queda capacidad → $0. | Primero arrastrar el libro desde la flecha a la rama en que va (suma su valor); después arrastrar la opción de mayor valor al nodo de la solución. |
+| **Rana en la escalera (PD)** | ¿El primer salto es de 1 o de 2? Se arrastra la rana al escalón +1 o +2; hay que crear los dos saltos (si falta 1 escalón, solo se salta 1). | Faltan 0 escalones → 1 forma. | Arrastrar el resultado de cada rama a la casilla de suma. |
 
 ```
 C(0) = 0              C(M) = 1 + mín { C(M − c) : c ≤ M }
 V(c, n+1) = 0         V(c, i) = máx( V(c, i+1) , V(c − wᵢ, i+1) + vᵢ )
+F(0) = F(1) = 1       F(n) = F(n − 1) + F(n − 2)
 ```
 
 ---
@@ -119,7 +123,8 @@ AprendeAlgo/
 │   ├── aplanar.js
 │   ├── maxsub.js
 │   ├── monedas.js
-│   └── mochila.js
+│   ├── mochila.js
+│   └── rana.js
 ├── .gitignore          # Archivos que no se suben al repositorio
 └── README.md           # Este documento
 ```
@@ -130,7 +135,7 @@ AprendeAlgo/
 
 - **Modelo:** el estado es un árbol de nodos. Cada nodo tiene un `state` (por ejemplo `raw`, `split`, `done` y los estados propios de combinar) y sus hijos en `kids`: otro nodo (`{n}`) o una hoja (`{it}`).
 - **Motor (`rv.js`):** dibuja el árbol, traza las flechas en SVG (de cada nodo a sus hijos y de los hijos al resultado combinado), anima el movimiento de cada número y maneja los gestos: **cortar** (un trazo que cruza una fila marcada con `data-cut`) y **arrastrar** (`data-drag` sobre un destino `data-drop`). Cada acción pasa por `attempt`, que guarda el estado anterior para **Deshacer**.
-- **Combinar:** cuando todos los hijos de un nodo están resueltos, el motor llama a `toCombine` del problema, que prepara la operación a mano y devuelve la instrucción. Para concatenar (Quicksort y Aplanar) el motor ofrece `RV.cat`.
+- **Combinar:** cuando todos los hijos de un nodo están resueltos, el motor llama a `toCombine` del problema, que prepara la operación a mano y devuelve la instrucción. Para concatenar (Quicksort y Aplanar) el motor ofrece `RV.cat`. Un problema también puede combinar en el mismo estado `split` con `splitBar` y `readyMsg` (como Monedas).
 - **Validación:** cada operación devuelve `RV.msg(...)` si es correcta o `RV.err(...)` con la explicación si no.
 - **Progreso y tema:** el árbol de cada ejemplo se guarda en `localStorage` (clave `recursion-interactiva-v1`) y el tema en `recursion-tema`.
 
@@ -143,7 +148,7 @@ Basta con escribir un archivo corto en `problemas/` y agregarlo a `index.html`. 
 ```js
 RV.def("mi-problema", {
   name, title, h1, intro, desc, label, sample,     // textos de la página
-  lesson: { pasos: [["Dividir", "..."], ["Resolver 🎁", "..."], ["Combinar", "..."], ["Caso base", "..."]], extra: "..." },
+  lesson: { pasos: [["Dividir", "..."], ["Resolver", "..."], ["Combinar", "..."], ["Caso base", "..."]], extra: "..." },
   parse(texto), random(), fresh(valor),            // entrada y nodo raíz
   top(n, live, ctx), bottom(n, live, ctx),         // cómo se dibuja cada nodo
   bar(n, esRaiz), act(n, accion),                  // botones de la barra
@@ -174,6 +179,6 @@ Ideas para las siguientes etapas:
 ## Tecnologías
 
 - HTML5, CSS3 (variables, `light-dark()`, Flexbox) y JavaScript (ES2020+), sin frameworks ni librerías.
-- SVG para las flechas del árbol, la tijera y las monedas.
+- SVG para las flechas del árbol, la tijera, las monedas, la mochila y los libros.
 - Eventos de puntero (*pointer events*) para cortar y arrastrar con mouse o con el dedo.
 - `localStorage` para guardar el progreso y el tema.

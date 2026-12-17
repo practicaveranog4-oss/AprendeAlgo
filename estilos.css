@@ -138,10 +138,67 @@ body[data-alg=monedas] .kids{margin-top:64px;gap:22px}
 .cand .chip{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--ink)}
 .cand .chip[data-drag]{cursor:pointer;border-color:var(--acc)}
 .cand .chip.win{border-color:var(--acc);color:var(--acc)}
-.slot{display:inline-grid;place-items:center;min-width:40px;height:26px;padding:0 6px;border:2px dashed var(--acc);border-radius:8px;color:var(--acc);font-weight:700}
-.mz{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px}
-.mz .arr{gap:8px}
-.obj{cursor:grab}
-.zone.used{opacity:.4}
 .elab .et{font-size:12px;font-weight:600;color:var(--mute);padding:0 6px;white-space:nowrap}
-body[data-alg=mochila] .kids{margin-top:52px;gap:22px}
+
+/* ---- Monedas y mochila (versión del profesor) ---- */
+.stk{display:inline-flex;align-items:center;padding-left:16px}
+.stk svg{width:38px;height:38px;margin-left:-10px;filter:drop-shadow(-1px 1px 1px rgba(0,0,0,.45))}
+.fx.ok:has(.stk){padding-top:3px;padding-bottom:3px}
+.fx.sol{background:var(--card);border-color:var(--ink);padding:3px 10px}
+.nope{font-size:20px;color:var(--mute);padding:0 6px}
+.pl{font-size:18px;margin:0 4px 0 2px;color:var(--mute)}
+.cand.cc{gap:10px;align-items:center}
+.cand .br{display:inline-flex;align-items:center;padding:3px 8px;border:2px solid var(--line);border-radius:10px;opacity:.55}
+.cand .br.win{opacity:1;border-color:var(--acc)}
+.fx.sol .stk,.cand .stk{padding-left:10px}
+.elab [data-drag]{pointer-events:auto;cursor:grab;display:block}
+.cand .br.pk{cursor:pointer;opacity:1}
+.cand .br.pk:hover{border-color:var(--ink)}
+.slot{display:inline-block;width:38px;height:38px;border:2px dashed var(--acc);border-radius:50%;margin-left:2px}
+.slot.ov{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+.fx.sol.pk{cursor:pointer;border-color:var(--acc);border-style:dashed;animation:pl2 1.4s ease-in-out infinite}
+.fx.sol.pk:hover{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+@keyframes pl2{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}}
+.fx.sol.win{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.fx.sol.pend{border:2px dashed var(--acc);min-width:110px;min-height:46px;justify-content:center}
+.fx.sol.pend.ov{background:color-mix(in srgb,var(--acc) 15%,var(--card))}
+.fx.sol .q{font-size:22px;color:var(--mute);font-weight:700}
+.fx.sol.pk.drg{animation:none}
+.kn{display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.kpack{display:block;border-radius:10px;padding:2px}
+.kpack svg,.krest svg{display:block}
+.dz{outline:2px dashed var(--acc);outline-offset:2px}
+.dz.ov{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.krest{display:flex;align-items:flex-end;gap:3px}
+.krest small{color:var(--mute);font-size:12px}
+.kn{flex-direction:column;align-items:stretch;gap:8px}
+.kscene{position:relative;width:272px;height:226px}
+.kscene .kpack{position:absolute;left:88px;top:52px}
+.kb{position:absolute;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+.kb svg{display:block}
+.kb.cur{z-index:1;outline:3px solid var(--acc);outline-offset:2px;border-radius:2px}
+.kno{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:var(--mute);font-size:12px}
+.kout{display:grid;place-items:center;height:38px;border-radius:10px;color:var(--mute);font-size:13px;font-weight:600}
+.kitems{display:inline-flex;gap:3px;align-items:flex-end}
+.kitems svg{display:block}
+.kval{margin-left:8px;font-size:16px}
+.slot.sq{border-radius:6px;width:28px;height:38px}
+body[data-alg=mochila] .kids{margin-top:64px;gap:22px}
+body[data-alg=mochila] .stage{padding-right:96px}
+#tray .book{filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.ktrash{position:absolute;right:4px;bottom:2px;display:flex;flex-direction:column;align-items:center;padding:4px 6px;border-radius:10px}
+.ktrash svg{display:block}.ktrash small{font-size:11px;color:var(--mute);font-weight:600}
+.kb[data-drag]{cursor:grab}
+body[data-alg=mochila] .stage{padding-right:16px}
+
+/* ---- Rana en la escalera ---- */
+.esc{display:flex;align-items:flex-end;justify-content:center;gap:2px;margin-top:8px}
+.esc .rg{display:grid;place-items:end center;width:34px;height:32px;font-size:24px;line-height:1}
+.esc .rn{display:inline-block}
+.esc .rn[data-drag]{cursor:grab}
+.esc .es{display:grid;place-items:start center;width:26px;padding-top:2px;background:var(--card);border:2px solid var(--line);border-radius:5px 5px 0 0;font-size:11px;font-weight:700;color:var(--mute)}
+.esc .es.dz{color:var(--acc)}
+.esc .es.fuera{background:transparent;border-style:dashed}
+.esc .es.used{opacity:.4}
+.fx.sol.usd,.fx.ok.usd{opacity:.4}
+body[data-alg=rana] .kids{margin-top:44px;gap:18px}

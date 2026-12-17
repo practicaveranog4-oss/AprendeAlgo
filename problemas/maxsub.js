@@ -40,7 +40,7 @@ RV.def('maxsub',{name:'Subarreglo máximo',title:'Subarreglo máximo interactivo
   desc:'Toca un subarreglo para seleccionarlo. Córtalo por la mitad deslizando el dedo y resuelve las mitades; para combinar, calcula tú el caso que cruza el corte y toca el mayor de los tres.',
   lesson:{pasos:[
     ['Dividir','Se corta el arreglo por la <b>mitad</b>.'],
-    ['Resolver 🎁','Se busca el mejor subarreglo de cada mitad con una <b>llamada recursiva</b>.'],
+    ['Resolver','Se busca el mejor subarreglo de cada mitad con una <b>llamada recursiva</b>.'],
     ['Combinar','El mejor está entero a la izquierda, entero a la derecha o <b>cruza el corte</b>. Se calcula el que cruza (la mejor suma que termina justo antes del corte más la mejor que empieza justo después) y se toma el <b>mayor</b> de los tres.'],
     ['Caso base','Con un solo número, el mejor subarreglo es ese número.']]},
   doneRoot:'Subarreglo máximo encontrado',doneSub:'Subproblema resuelto',
@@ -66,7 +66,7 @@ RV.def('maxsub',{name:'Subarreglo máximo',title:'Subarreglo máximo interactivo
   toCombine(n){n.state='cross';n.x={l:null,r:null};n.hint=false;
     return'Izquierda y derecha ya están resueltas. Falta el mejor subarreglo que <b>cruza el corte</b>: debe terminar justo antes del corte por la izquierda y empezar justo después por la derecha. Toca dónde empieza a la izquierda y dónde termina a la derecha; debajo de cada número está la suma desde el corte.'},
   bar(n,root){const B=RV.B;
-    if(n.state==='raw')return[RV.tip('✂ Corta por la mitad deslizando el dedo'),!root&&B('rec','🎁 Resolver recursivamente')];
+    if(n.state==='raw')return[RV.tip('✂ Corta por la mitad deslizando el dedo'),!root&&B('rec','Resolver recursivamente')];
     if(n.state==='pick')return[RV.tip('Toca el mayor de los tres candidatos')];
     return[RV.tip('Toca dónde empieza (izquierda) y dónde termina (derecha) el cruce'),B('hint','Pista')]},
   act(n,a){

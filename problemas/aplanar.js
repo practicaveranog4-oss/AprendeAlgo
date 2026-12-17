@@ -37,7 +37,7 @@ function rand(d=0){const n=2+Math.floor(Math.random()*3);return Array.from({leng
 RV.def("aplanar",{intro:"<p><b>Entrada:</b> una lista cuyos elementos son números u otras listas, anidadas a cualquier profundidad.</p><p><b>Salida:</b> una lista con todos los números, en el mismo orden y sin anidamiento. Por ejemplo, [1, [2, [3, 4]], 5] da [1, 2, 3, 4, 5].</p><p><b>Idea:</b> se separa la lista en sus elementos; cada sublista se aplana recursivamente y los resultados se concatenan en orden.</p>",name:"Aplanar listas anidadas",title:"Aplanar listas anidadas",h1:"Aplanar listas anidadas",sample:"[1, [2, [3, 4]], [5, 6], 7]",label:"Lista anidada de entrada",desc:"Toca una lista para seleccionarla. Córtala en todas sus comas deslizando el dedo: al separar sus elementos aparecen los subproblemas. Aplánalos y concatena arrastrando los pedazos en orden. Cada paso queda registrado con flechas.",
   lesson:{pasos:[
     ['Dividir','Se separa la lista en sus elementos, cortando en <b>todas sus comas</b>. Se recorre elemento por elemento: no se parte a la mitad.'],
-    ['Resolver 🎁','Un número ya está listo. Cada sub-lista es el mismo problema, más chico: se aplana con una <b>llamada recursiva</b>.'],
+    ['Resolver','Un número ya está listo. Cada sub-lista es el mismo problema, más chico: se aplana con una <b>llamada recursiva</b>.'],
     ['Combinar','Se concatenan los pedazos aplanados <b>en el mismo orden</b> en que estaban.'],
     ['Caso base','Una lista con <b>0 o 1</b> número ya está aplanada.']]},
   doneRoot:'Lista aplanada',doneSub:'Sublista aplanada',
@@ -68,7 +68,7 @@ RV.def("aplanar",{intro:"<p><b>Entrada:</b> una lista cuyos elementos son númer
     RV.msg(`✓ Concatenado en orden: ${list(n.flat)}.`);RV.afterDone(n);return true},
   bar(n,root){const B=RV.B;
     if(n.state==='cat')return[RV.tip('Arrastra al resultado los pedazos aplanados, en orden')];
-    return[RV.tip(n.cuts.length?(n.list.length-2===n.cuts.length?'✂ Falta 1 corte':`✂ Faltan ${n.list.length-1-n.cuts.length} cortes`):'✂ Corta la lista en sus comas deslizando el dedo'),!root&&B('rec','🎁 Aplanar recursivamente')];},
+    return[RV.tip(n.cuts.length?(n.list.length-2===n.cuts.length?'✂ Falta 1 corte':`✂ Faltan ${n.list.length-1-n.cuts.length} cortes`):'✂ Corta la lista en sus comas deslizando el dedo'),!root&&B('rec','Aplanar recursivamente')];},
   act(n,a){
     if(a==='rec'){n.how='rec';n.flat=flat(n.list);n.state='done';RV.msg(`Llamada recursiva: aplanar(${esc(txt(n.list))}) devuelve ${list(n.flat)}.`);RV.afterDone(n);return true}},
   cutTip:()=>'Para cortar, desliza el dedo de arriba hacia abajo cruzando una de las comas de la lista.',

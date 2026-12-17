@@ -5,7 +5,7 @@
 (()=>{
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const VER=4,KEY='recursion-interactiva-v1',THEME='recursion-tema',RM=matchMedia('(prefers-reduced-motion:reduce)');
+const VER=5,KEY='recursion-interactiva-v1',THEME='recursion-tema',RM=matchMedia('(prefers-reduced-motion:reduce)');
 let A,st,hist=[],shake=false,drag=null,cut=null,noClick=false,onSave=null;
 const SCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>';
 
@@ -48,8 +48,10 @@ function draw(){const tr=$('tree'),sv=$('lines');if(!tr||!sv||!st)return;const R
   sv.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.6">${d}</g>`}
 
 // Para combinar no se eligen alternativas: cada problema define su operación (A.toCombine y su estado propio).
+// Un problema puede, en cambio, combinar en el mismo estado split (A.splitBar y A.readyMsg), como monedas.
 function barH(){const n=find(st.sel);if(!n)return'';const root=n===st.root;let b=[];
   if(n.state==='done'){b.push(tip(`${root?A.doneRoot:A.doneSub} ✓`));if(parentOf(n.id))b.push(B('up','Ir al padre'))}
+  else if(n.state==='split'&&A.splitBar)b=A.splitBar(n,ready(n)).filter(Boolean);
   else if(n.state==='split'&&!ready(n))b.push(tip(A.splitTip?A.splitTip(n):'Resuelve primero los hijos pendientes'));
   else b=A.bar(n,root).filter(Boolean);
   b.push(B('undo','Deshacer','',!hist.length));return b.join('')}
@@ -71,7 +73,7 @@ function act(a){const n=find(st.sel);if(!n)return;
   attempt(()=>A.act(n,a))}
 function afterDone(n){const par=parentOf(n.id);if(!par)return;
   if(par.kids.some(k=>k.n&&k.n.state!=='done'))st.msg+=' Toca otro subproblema pendiente para resolverlo.';
-  else{st.sel=par.id;st.msg+=' '+A.toCombine(par)}}
+  else{st.sel=par.id;st.msg+=' '+(A.toCombine?A.toCombine(par):A.readyMsg||'Todos los subproblemas están resueltos: hay que combinar.')}}
 
 // ---- concatenar a mano (Quicksort, Aplanar): se arrastran al resultado, en orden, los resultados de los hijos ----
 // El módulo define piece(k) (los elementos que aporta el hijo k), catErr(n,x) y catDone(n).

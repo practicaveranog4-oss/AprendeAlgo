@@ -45,7 +45,7 @@ function hint(n){const p=n.p,a=n.items,hi=a.length-1,pv=a[hi].v;p.hint=true;
 RV.def("quicksort",{intro:"<p><b>Entrada:</b> un arreglo A de n números.</p><p><b>Salida:</b> los mismos números ordenados de menor a mayor.</p><p><b>Idea:</b> se elige un pivote y se reorganiza el arreglo con los menores a su izquierda y los mayores a su derecha. Luego se ordena cada lado recursivamente y basta concatenar.</p>",name:"Quicksort",title:"Quicksort interactivo",h1:"Quicksort, paso a paso",sample:"6, 3, 9, 1, 8, 2, 7, 5",label:"Arreglo de entrada (números separados por coma)",desc:"Toca un subarreglo para seleccionarlo. Reorganiza con intercambios hechos a mano, córtalo deslizando el dedo sobre el pivote y concatena arrastrando las partes en orden. Cada paso queda registrado con flechas.",
   lesson:{pasos:[
     ['Dividir','Se elige un <b>pivote</b> y se reorganiza el arreglo: los <b>menores o iguales</b> quedan a su izquierda y los <b>mayores</b> a su derecha. Se corta sobre el pivote.'],
-    ['Resolver 🎁','Cada lado se ordena con una <b>llamada recursiva</b>. Confiamos en que la llamada hace su trabajo.'],
+    ['Resolver','Cada lado se ordena con una <b>llamada recursiva</b>. Confiamos en que la llamada hace su trabajo.'],
     ['Combinar','Se juntan en orden: <b>[menores] + [pivote] + [mayores]</b>. No hace falta comparar nada más.'],
     ['Caso base','Un arreglo con <b>0 o 1</b> elementos ya está ordenado: se devuelve tal cual.']],
     extra:'<p><b>🌳 El pivote decide el árbol.</b> Si el pivote cae cerca de la <b>mitad</b>, cada nivel divide el tamaño por 2: hay unos <b>log₂ n</b> niveles y en cada uno se compara cerca de n números → <b>O(n log n)</b>. Si el pivote es siempre el <b>menor</b> (o el mayor), un lado queda vacío y el otro tiene n − 1: el árbol es una <b>escalera</b> de n niveles → <b>O(n²)</b>.</p>'},
@@ -71,7 +71,7 @@ RV.def("quicksort",{intro:"<p><b>Entrada:</b> un arreglo A de n números.</p><p>
     if(n===S().root)return RV.msg(`¡Listo! Menores + pivote + mayores, cada parte ya ordenada, forman ${list(n.items)}. Basta con concatenar: la partición hizo el trabajo.`);
     RV.msg(`✓ Concatenado: ${list(n.items)}.`);RV.afterDone(n);return true},
   bar(n,root){const B=RV.B;
-    if(n.state==='raw')return[B('part','Reorganizar','pri'),!root&&B('rec','🎁 Ordenar recursivamente')];
+    if(n.state==='raw')return[B('part','Reorganizar','pri'),!root&&B('rec','Ordenar recursivamente')];
     if(n.state==='part')return[B('adv',n.p.j>=n.items.length-1?'Terminar partición':'Avanzar j','pri'),B('hint','Pista')];
     if(n.state==='cat')return[RV.tip('Arrastra al resultado, en orden: menores, pivote y mayores')];
     return[RV.tip('✂ Corta el arreglo: desliza el dedo de arriba hacia abajo sobre el pivote')]},

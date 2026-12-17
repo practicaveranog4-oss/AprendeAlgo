@@ -32,7 +32,7 @@ function take(n,side,x){const m=n.m,[A,B]=halves(n),Sd=side==='L'?A:B,h=side==='
 RV.def("mergesort",{intro:"<p><b>Entrada:</b> un arreglo A de n números.</p><p><b>Salida:</b> los mismos números ordenados de menor a mayor.</p><p><b>Idea:</b> se corta el arreglo por la mitad, se ordena cada mitad recursivamente y se mezclan las dos mitades ordenadas comparando sus primeros elementos.</p>",name:"Mergesort",title:"Mergesort interactivo",h1:"Mergesort, paso a paso",sample:"38, 27, 43, 3, 9, 82, 10",label:"Arreglo de entrada (números separados por coma)",desc:"Toca un subarreglo para seleccionarlo. Córtalo por la mitad deslizando el dedo, ordena las mitades y mézclalas arrastrando el menor entre i y j. Cada paso queda registrado con flechas.",
   lesson:{pasos:[
     ['Dividir','Se corta el arreglo en dos <b>mitades</b>.'],
-    ['Resolver 🎁','Cada mitad se ordena con una <b>llamada recursiva</b>. Confiamos en que la llamada hace su trabajo.'],
+    ['Resolver','Cada mitad se ordena con una <b>llamada recursiva</b>. Confiamos en que la llamada hace su trabajo.'],
     ['Combinar','Se <b>mezclan</b> las dos mitades ordenadas: se comparan los primeros que quedan (<b>i</b> y <b>j</b>) y pasa al resultado el menor.'],
     ['Caso base','Un arreglo con <b>0 o 1</b> elementos ya está ordenado.']]},
   doneRoot:'Arreglo ordenado',doneSub:'Subarreglo ordenado',
@@ -55,7 +55,7 @@ RV.def("mergesort",{intro:"<p><b>Entrada:</b> un arreglo A de n números.</p><p>
   toCombine(n){n.state='merging';n.m={i:0,j:0,out:[],hint:false};
     return`Las dos mitades están ordenadas. <b>Mezcla</b>: i apunta al primero de la mitad ${L('izquierda')} y j al primero de la ${H('derecha')}. Arrastra al resultado el menor de los dos; el que se mueve hace avanzar su puntero.`},
   bar(n,root){const B=RV.B;
-    if(n.state==='raw')return[RV.tip('✂ Corta por la mitad deslizando el dedo'),!root&&B('rec','🎁 Ordenar recursivamente')];
+    if(n.state==='raw')return[RV.tip('✂ Corta por la mitad deslizando el dedo'),!root&&B('rec','Ordenar recursivamente')];
     return[RV.tip('Arrastra al resultado el menor entre i y j'),B('hint','Pista')]},
   act(n,a){
     if(a==='hint'){n.m.hint=true;const[A,B]=halves(n);
