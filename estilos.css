@@ -121,7 +121,6 @@ body[data-alg=monedas] .kids{margin-top:64px;gap:22px}
 
 /* ---- Traído de AprendeAlgo: tema claro/oscuro, lección y progreso ---- */
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 14px}
-.app{font-weight:600;color:var(--mute)}
 .theme{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
 .theme button{min-height:32px;padding:0 12px;border:0;border-radius:99px;font-size:14px;color:var(--mute)}
 .theme button.on{background:var(--ink);color:var(--bg)}
@@ -202,3 +201,31 @@ body[data-alg=mochila] .stage{padding-right:16px}
 .esc .es.used{opacity:.4}
 .fx.sol.usd,.fx.ok.usd{opacity:.4}
 body[data-alg=rana] .kids{margin-top:44px;gap:18px}
+
+/* ---- Marca AprendeAlgo ---- */
+.brand{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand .logo{width:30px;height:30px;color:var(--ink);flex:none}
+.bname{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.bname b{color:var(--acc);font-weight:700}
+.bsub{font-size:14px;font-weight:600;color:var(--mute);padding-left:10px;border-left:2px solid var(--line)}
+@media(max-width:520px){.bsub{display:none}}
+
+/* ---- Zoom del árbol ---- */
+.zoom{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:2px;padding:4px;background:color-mix(in srgb,var(--card) 94%,transparent);border:2px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.zoom button{min-height:38px;width:40px;padding:0;border:0;border-radius:8px;font-size:22px;line-height:1}
+.zoom button:not(:disabled):hover{background:var(--bg)}
+#zval{min-width:48px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute)}
+
+/* ---- Felicitaciones ---- */
+#congrats{max-width:min(440px,calc(100vw - 32px));padding:22px 24px 20px;border:2px solid var(--acc);border-radius:16px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#congrats::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+#congrats h2{margin:4px 0 8px;font-size:28px;letter-spacing:-.02em}
+#congrats p{margin:6px 0}
+.cg-burst{font-size:44px;line-height:1;animation:cgpop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cgpop{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.cg-res{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:15px}
+.cg-res .lo{color:var(--lo);font-weight:700}.cg-res .hi{color:var(--hi);font-weight:700}.cg-res .pv{color:var(--acc);font-weight:700}
+.cg-track{height:8px;margin:14px 0 4px;border-radius:99px;background:var(--bg);overflow:hidden}
+#cg-bar{height:100%;background:var(--acc);border-radius:99px;transition:width .6s}
+.cg-prog{font-size:14px;color:var(--mute)}
+.cg-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}

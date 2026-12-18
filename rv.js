@@ -5,8 +5,10 @@
 (()=>{
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const VER=5,KEY='recursion-interactiva-v1',THEME='recursion-tema',RM=matchMedia('(prefers-reduced-motion:reduce)');
-let A,st,hist=[],shake=false,drag=null,cut=null,noClick=false,onSave=null;
+const VER=5,KEY='recursion-interactiva-v1',THEME='recursion-tema',ZKEY='recursion-zoom',RM=matchMedia('(prefers-reduced-motion:reduce)');
+let A,st,hist=[],shake=false,drag=null,cut=null,noClick=false,onSave=null,onDone=null;
+// Zoom del árbol (CSS zoom sobre #tree): las medidas de pantalla se dividen por Z para pasarlas a coordenadas del árbol
+const ZOOMS=[.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.5];let Z=1;try{const z=+localStorage.getItem(ZKEY);if(ZOOMS.includes(z))Z=z}catch(_){}
 const SCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>';
 
 // ---- modelo: nodos con kids = [{n:nodo} | {it:elemento, c:clase}] ----
@@ -40,7 +42,7 @@ function nodeH(n,live=true,ctx=null){
 
 function draw(){const tr=$('tree'),sv=$('lines');if(!tr||!sv||!st)return;const R=tr.getBoundingClientRect();
   sv.setAttribute('width',tr.offsetWidth);sv.setAttribute('height',tr.offsetHeight);
-  const q=x=>tr.querySelector(x),pt=(el,b)=>{const r=(el.matches('[data-cut]')&&el.querySelector('.c,.chip,.lst')||el).getBoundingClientRect(),w=el.getBoundingClientRect();return[w.left+w.width/2-R.left,(b?r.bottom:r.top)-R.top]};
+  const q=x=>tr.querySelector(x),pt=(el,b)=>{const r=(el.matches('[data-cut]')&&el.querySelector('.c,.chip,.lst')||el).getBoundingClientRect(),w=el.getBoundingClientRect();return[(w.left+w.width/2-R.left)/Z,((b?r.bottom:r.top)-R.top)/Z]};
   let d='',lb='';const ln=(a,b)=>{if(!a||!b)return null;const[x1,y1]=pt(a,1),[x2,y2]=pt(b,0),m=(y1+y2)/2;d+=`<path d="M${x1} ${y1+3}C${x1} ${m},${x2} ${m},${x2} ${y2-4}" marker-end="url(#ah)"/>`;return[(x1+x2)/2,m]};
   tr.querySelectorAll('[data-src]').forEach(s=>{const id=s.dataset.src,n=find(id);if(!n||!n.kids)return;const c=q(`[data-cmb="${id}"]`);
     n.kids.forEach((_,x)=>{const w=q(`[data-kw="${id}-${x}"]`),p=ln(s,w),e=p&&A.edge&&A.edge(n,x);if(e)lb+=`<div class="elab" style="left:${p[0]}px;top:${p[1]}px">${e}</div>`;if(c)ln(w,c)})});
@@ -60,13 +62,14 @@ function render(){
   const before={};document.querySelectorAll('[data-k]').forEach(e=>before[e.dataset.k]=e.getBoundingClientRect());
   $('tree').innerHTML='<svg id="lines" aria-hidden="true"></svg><div id="elab"></div>'+nodeH(st.root);draw();
   $('bar').innerHTML=barH();$('tray').innerHTML=A.tray?A.tray():'';$('tray').hidden=!A.tray;$('msg').innerHTML=st.msg;$('msg').classList.toggle('bad',st.msg.startsWith('✗'));
-  if(!RM.matches)document.querySelectorAll('[data-k]').forEach(e=>{const r0=before[e.dataset.k];if(!r0)return;const r=e.getBoundingClientRect(),dx=r0.left-r.left,dy=r0.top-r.top;
+  if(!RM.matches)document.querySelectorAll('[data-k]').forEach(e=>{const r0=before[e.dataset.k];if(!r0)return;const r=e.getBoundingClientRect(),dx=(r0.left-r.left)/Z,dy=(r0.top-r.top)/Z;
     if(Math.abs(dx)+Math.abs(dy)>1)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})});
   if(shake){shake=false;document.querySelector('.nd.sel')?.classList.add('sh')}
   onSave?.()}
 
 // fn devuelve true (cambio con deshacer), false (error) o null (sin cambio que deshacer)
-function attempt(fn){save();if(fn()!==true)hist.pop();render()}
+function attempt(fn){const was=st.root&&st.root.state==='done';save();if(fn()!==true)hist.pop();render();
+  if(!was&&st.root&&st.root.state==='done')onDone?.()}  // la raíz se acaba de resolver: felicitaciones
 function act(a){const n=find(st.sel);if(!n)return;
   if(a==='undo'){if(hist.length){st=JSON.parse(hist.pop());render()}return}
   if(a==='up'){st.sel=parentOf(n.id).id;render();return}
@@ -96,7 +99,7 @@ const cat={
 // ---- arrastre y gesto de corte ----
 function under(e){drag.c.style.pointerEvents='none';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');drag.c.style.pointerEvents='';
   return t&&t!==drag.c&&(!drag.n||t.dataset.p===drag.n.id)?t:null}
-function place(){const d=drag,f=d.fixed?0:1;d.c.style.transform=`translate(${d.cx-d.x+f*(d.sg.scrollLeft-d.sl)}px,${d.cy-d.y+f*(scrollY-d.sy)}px)`}
+function place(){const d=drag,f=d.fixed?0:1,k=d.fixed?1:Z;d.c.style.transform=`translate(${(d.cx-d.x+f*(d.sg.scrollLeft-d.sl))/k}px,${(d.cy-d.y+f*(scrollY-d.sy))/k}px)`}
 function edge(){if(!drag)return;const d=drag,m=48,v=12;let ch=false;
   if(d.cx<m){d.sg.scrollLeft-=v;ch=true}else if(d.cx>innerWidth-m){d.sg.scrollLeft+=v;ch=true}
   if(d.cy<m){scrollBy(0,-v);ch=true}else if(d.cy>innerHeight-90){scrollBy(0,v);ch=true}
@@ -120,7 +123,7 @@ document.addEventListener('pointerdown',e=>{if(e.button>0||drag||cut)return;
   if(d){const pal=d.dataset.p==='*',n=pal?null:find(d.dataset.p);if(!pal&&!n)return;e.preventDefault();try{d.setPointerCapture(e.pointerId)}catch(_){}
     const sg=document.querySelector('.stage');drag={c:d,n,sg,fixed:pal,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,sl:sg.scrollLeft,sy:scrollY,moved:false};
     d.classList.add('drg');requestAnimationFrame(edge);return}
-  if(e.target.closest('button,input,a,select,summary,#lesson'))return;
+  if(e.target.closest('button,input,a,select,summary,#lesson,dialog,.zoom'))return;
   const z=e.target.closest('[data-cut]');
   if(z||e.pointerType==='mouse'){if(z){e.preventDefault();try{z.setPointerCapture(e.pointerId)}catch(_){}}
     cut={z,l:null,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY}}});
@@ -143,6 +146,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{if(cut){cut.l?.remove();cut.s?.remove();cut=null}if(drag){drag=null;render()}});
 document.addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-set]');if(th){setTheme(th.dataset.themeSet);return}
+  const zb=e.target.closest('[data-zoom]');if(zb){setZoom(ZOOMS[Math.max(0,Math.min(ZOOMS.length-1,ZOOMS.indexOf(Z)+ +zb.dataset.zoom))]);return}
   const b=e.target.closest('button[data-a]');if(b){act(b.dataset.a);return}
   if(noClick){noClick=false;return}
   if(e.target.closest('[data-drag],[data-cut]'))return;
@@ -158,6 +162,11 @@ const randNums=(n=8)=>Array.from({length:n},()=>1+Math.floor(Math.random()*99)).
 // ---- modo claro / oscuro (como en AprendeAlgo: se guarda en el navegador) ----
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME,t)}catch(_){}
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',b.dataset.themeSet===t));requestAnimationFrame(draw)}
+
+// ---- zoom del árbol: botones − y + (los árboles de PD crecen mucho) ----
+function setZoom(z){Z=z;try{localStorage.setItem(ZKEY,z)}catch(_){}const tr=$('tree');if(tr)tr.style.zoom=z;
+  $('zval').textContent=Math.round(z*100)+'%';
+  document.querySelectorAll('[data-zoom]').forEach(b=>b.disabled=b.dataset.zoom<0?z===ZOOMS[0]:z===ZOOMS[ZOOMS.length-1]);draw()}
 
 // ---- lección de cada problema: cómo se divide (o qué decisión genera las ramas), resolver, combinar y caso base ----
 const lessonH=L=>L?`<table class="steps">${L.pasos.map(([k,t])=>`<tr><th>${k}</th><td>${t}</td></tr>`).join('')}</table>${L.extra||''}`:'';
@@ -175,15 +184,26 @@ window.RV={SCI,esc,parseNums,randNums,cell,row,srow,dn,cap,ptr,B,tip,list,span,r
   def(k,a){RV.defs[k]=a},
   // Arranca la página con todos los ejemplos registrados; cada uno guarda su propio avance.
   start(){const D=RV.defs,keys=Object.keys(D),sel=$('alg'),store={};let cur=null;
-    setTheme(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+    setTheme(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));setZoom(Z);
     sel.innerHTML=keys.map(k=>`<option value="${k}">${esc(D[k].name)}</option>`).join('');
     const keep=()=>{if(cur&&st)store[cur]={st,hist,vals:$('vals').value}};
     // progreso guardado: el árbol de cada ejemplo queda en el navegador; ✓ marca los ejemplos terminados
     const pack=()=>{keep();const o={};for(const k in store)o[k]={...store[k],hist:store[k].hist.slice(-30)};return{ver:VER,cur,store:o}};
     const mark=()=>[...sel.options].forEach(o=>{const s=o.value===cur?st:store[o.value]?.st;o.textContent=(s?.root?.state==='done'?'✓ ':'')+D[o.value].name});
+    // felicitaciones al terminar un ejercicio: el resultado, el avance y un botón al siguiente
+    const isDone=k=>(k===cur?st:store[k]?.st)?.root?.state==='done',dlg=$('congrats');
+    onDone=()=>{const n=keys.filter(isDone).length,i=keys.indexOf(cur),next=[...keys.slice(i+1),...keys.slice(0,i)].find(k=>!isDone(k));
+      $('cg-msg').innerHTML=`Terminaste <b>${esc(A.name)}</b>: armaste el árbol completo y llegaste a la respuesta.`;
+      $('cg-res').innerHTML=st.msg.replace(/^¡Listo!\s*/,'');
+      $('cg-prog').textContent=n===keys.length?`¡Completaste los ${n} ejercicios!`:`Llevas ${n} de ${keys.length} ejercicios terminados.`;
+      $('cg-bar').style.width=Math.round(100*n/keys.length)+'%';
+      const nb=$('cg-next');nb.hidden=!next;nb.dataset.k=next||'';nb.textContent=next?`Siguiente: ${D[next].name}`:'';
+      if(dlg.showModal&&!dlg.open)dlg.showModal()};
+    $('cg-next').addEventListener('click',e=>{dlg.close();location.hash=e.currentTarget.dataset.k});
+    $('cg-stay').addEventListener('click',()=>dlg.close());
     let tm=0;onSave=()=>{mark();clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(_){}},250)};
     function use(k){if(!D[k])k=keys[0];if(k===cur)return;keep();cur=k;A=D[k];sel.value=k;
-      document.body.dataset.alg=k;$('h1').textContent=A.h1;$('desc').textContent=A.desc;document.title=A.title;$('intro').innerHTML=A.intro;$('vals').setAttribute('aria-label',A.label);
+      document.body.dataset.alg=k;$('h1').textContent=A.h1;$('desc').textContent=A.desc;document.title=A.title+' · AprendeAlgo';$('intro').innerHTML=A.intro;$('vals').setAttribute('aria-label',A.label);
       $('lesson-body').innerHTML=lessonH(A.lesson);$('lesson').hidden=!A.lesson;
       const s=store[k];if(s){st=s.st;hist=s.hist;$('vals').value=s.vals}else{$('vals').value=A.sample;A.fresh(A.parse(A.sample))}
       $('err').textContent='';drag=cut=null;render()}

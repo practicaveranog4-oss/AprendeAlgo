@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Construir el árbol paso a paso</title>
+<title>AprendeAlgo · Construir el árbol paso a paso</title>
 <script>try{const t=localStorage.getItem('recursion-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,7 +12,11 @@
 <body>
 <header>
 <div class="top">
-  <span class="app">🌳 Construir el árbol paso a paso</span>
+  <span class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9.5 8.5 21M16 9.5 23.5 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="4.2" fill="var(--acc)"/><circle cx="8" cy="24" r="4.2" fill="none" stroke="var(--acc)" stroke-width="2.4"/><circle cx="24" cy="24" r="4.2" fill="none" stroke="var(--acc)" stroke-width="2.4"/></svg>
+    <span class="bname">Aprende<b>Algo</b></span>
+    <span class="bsub">Construir el árbol paso a paso</span>
+  </span>
   <div class="theme" role="group" aria-label="Tema de la interfaz">
     <button type="button" data-theme-set="light">☀️ Claro</button>
     <button type="button" data-theme-set="dark">🌙 Oscuro</button>
@@ -32,8 +36,18 @@
 </header>
 <div id="msg" aria-live="polite"></div>
 <div class="stage"><div class="tree" id="tree"></div></div>
+<div class="zoom" role="group" aria-label="Zoom del árbol"><button type="button" data-zoom="-1" aria-label="Alejar el árbol" title="Alejar">−</button><span id="zval" aria-live="polite">100%</span><button type="button" data-zoom="1" aria-label="Acercar el árbol" title="Acercar">+</button></div>
 <aside id="tray" aria-label="Bandeja" hidden></aside>
 <nav class="bar"><div id="bar"></div></nav>
+<dialog id="congrats" aria-labelledby="cg-t">
+  <div class="cg-burst" aria-hidden="true">🎉</div>
+  <h2 id="cg-t">¡Felicitaciones!</h2>
+  <p id="cg-msg"></p>
+  <p id="cg-res" class="cg-res"></p>
+  <div class="cg-track" aria-hidden="true"><div id="cg-bar"></div></div>
+  <p id="cg-prog" class="cg-prog"></p>
+  <div class="cg-btns"><button type="button" id="cg-next" class="pri"></button><button type="button" id="cg-stay">Ver mi árbol</button></div>
+</dialog>
 
 <!-- Núcleo común: árbol, flechas, gestos, validación, lección, tema y progreso -->
 <script src="rv.js"></script>
