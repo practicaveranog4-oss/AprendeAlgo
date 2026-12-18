@@ -8,7 +8,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const VER=5,KEY='recursion-interactiva-v1',THEME='recursion-tema',ZKEY='recursion-zoom',RM=matchMedia('(prefers-reduced-motion:reduce)');
 let A,st,hist=[],shake=false,drag=null,cut=null,noClick=false,onSave=null,onDone=null;
 // Zoom del árbol (CSS zoom sobre #tree): las medidas de pantalla se dividen por Z para pasarlas a coordenadas del árbol
-const ZOOMS=[.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.5];let Z=1;try{const z=+localStorage.getItem(ZKEY);if(ZOOMS.includes(z))Z=z}catch(_){}
+const ZOOMS=[.15,.2,.25,.3,.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.5],ZMIN=.15,ZMAX=1.5;let Z=1;try{const z=+localStorage.getItem(ZKEY);if(z>=ZMIN&&z<=ZMAX)Z=z}catch(_){}
 const SCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>';
 
 // ---- modelo: nodos con kids = [{n:nodo} | {it:elemento, c:clase}] ----
@@ -146,7 +146,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{if(cut){cut.l?.remove();cut.s?.remove();cut=null}if(drag){drag=null;render()}});
 document.addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-set]');if(th){setTheme(th.dataset.themeSet);return}
-  const zb=e.target.closest('[data-zoom]');if(zb){setZoom(ZOOMS[Math.max(0,Math.min(ZOOMS.length-1,ZOOMS.indexOf(Z)+ +zb.dataset.zoom))]);return}
+  const zb=e.target.closest('[data-zoom]');if(zb){zb.dataset.zoom==='fit'?fitZoom():setZoom(zb.dataset.zoom>0?ZOOMS.find(v=>v>Z+.001)||ZMAX:[...ZOOMS].reverse().find(v=>v<Z-.001)||ZMIN);return}
   const b=e.target.closest('button[data-a]');if(b){act(b.dataset.a);return}
   if(noClick){noClick=false;return}
   if(e.target.closest('[data-drag],[data-cut]'))return;
@@ -166,7 +166,11 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 // ---- zoom del árbol: botones − y + (los árboles de PD crecen mucho) ----
 function setZoom(z){Z=z;try{localStorage.setItem(ZKEY,z)}catch(_){}const tr=$('tree');if(tr)tr.style.zoom=z;
   $('zval').textContent=Math.round(z*100)+'%';
-  document.querySelectorAll('[data-zoom]').forEach(b=>b.disabled=b.dataset.zoom<0?z===ZOOMS[0]:z===ZOOMS[ZOOMS.length-1]);draw()}
+  document.querySelectorAll('[data-zoom="-1"]').forEach(b=>b.disabled=z<=ZMIN+.001);document.querySelectorAll('[data-zoom="1"]').forEach(b=>b.disabled=z>=ZMAX-.001);draw()}
+// "Ver todo": aleja el árbol hasta que quepa completo en el ancho de la pantalla (sin pasar de 100%)
+function fitZoom(){const tr=$('tree'),sg=document.querySelector('.stage');if(!tr||!sg)return;
+  setZoom(Math.max(ZMIN,Math.min(1,(sg.clientWidth-40)/tr.offsetWidth)));sg.scrollLeft=0;
+  scrollTo({top:sg.getBoundingClientRect().top+scrollY-90,behavior:RM.matches?'auto':'smooth'})}
 
 // ---- lección de cada problema: cómo se divide (o qué decisión genera las ramas), resolver, combinar y caso base ----
 const lessonH=L=>L?`<table class="steps">${L.pasos.map(([k,t])=>`<tr><th>${k}</th><td>${t}</td></tr>`).join('')}</table>${L.extra||''}`:'';

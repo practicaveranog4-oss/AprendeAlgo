@@ -203,16 +203,18 @@ body[data-alg=mochila] .stage{padding-right:16px}
 body[data-alg=rana] .kids{margin-top:44px;gap:18px}
 
 /* ---- Marca AprendeAlgo ---- */
-.brand{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
-.brand .logo{width:30px;height:30px;color:var(--ink);flex:none}
-.bname{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.brand{display:inline-flex;align-items:center;gap:8px;min-height:32px}
+.brand .logo{display:block;width:24px;height:24px;color:var(--ink);flex:none}
+.bname{font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1;white-space:nowrap}
 .bname b{color:var(--acc);font-weight:700}
-.bsub{font-size:14px;font-weight:600;color:var(--mute);padding-left:10px;border-left:2px solid var(--line)}
+.bsub{font-size:13px;font-weight:600;color:var(--mute);padding-left:9px;border-left:2px solid var(--line);line-height:1.2;white-space:nowrap}
 @media(max-width:520px){.bsub{display:none}}
 
 /* ---- Zoom del árbol ---- */
 .zoom{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:2px;padding:4px;background:color-mix(in srgb,var(--card) 94%,transparent);border:2px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .zoom button{min-height:38px;width:40px;padding:0;border:0;border-radius:8px;font-size:22px;line-height:1}
+.zoom .zl{padding:0 4px 0 8px;font-size:13px;font-weight:700;color:var(--mute)}
+.zoom .zfit{width:auto;padding:0 12px;margin-left:4px;font-size:14px;border:2px solid var(--ink)}
 .zoom button:not(:disabled):hover{background:var(--bg)}
 #zval{min-width:48px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute)}
 
@@ -229,3 +231,9 @@ body[data-alg=rana] .kids{margin-top:44px;gap:18px}
 #cg-bar{height:100%;background:var(--acc);border-radius:99px;transition:width .6s}
 .cg-prog{font-size:14px;color:var(--mute)}
 .cg-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+
+/* ---- Luz (LED) en lo que hay que arrastrar para seguir: el libro que toca y el libro de la flecha al combinar ---- */
+.kb.cur[data-drag],.elab [data-drag][data-b],.esc .rn[data-drag]{outline:3px solid #ffd60a;outline-offset:3px;border-radius:3px;box-shadow:0 0 14px 5px rgba(255,214,10,.85),0 0 30px 12px rgba(255,79,0,.45);animation:led 1s ease-in-out infinite alternate}
+@keyframes led{to{box-shadow:0 0 6px 2px rgba(255,214,10,.5),0 0 14px 5px rgba(255,79,0,.2);outline-color:var(--acc)}}
+.kb.cur[data-drag].drg,.elab [data-drag].drg,.esc .rn.drg{animation:none}
+.esc .rn[data-drag]{border-radius:50%}
