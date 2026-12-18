@@ -39,7 +39,8 @@ header p{margin:0 0 14px;color:var(--mute);max-width:62ch}
 .lo{background:var(--lo);border-color:var(--lo);color:#fff}
 .hi{background:var(--hi);border-color:var(--hi);color:#fff}
 .pv{background:var(--acc);border-color:var(--acc);color:#fff}
-.ok{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* resuelto: mismo fondo del tema con borde marcado (antes era invertido y en modo claro se veía como modo oscuro) */
+.ok{background:color-mix(in srgb,var(--ink) 9%,var(--card));border-color:var(--ink);color:var(--ink)}
 .cur{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
 .c.g{opacity:.25;border-style:dashed;background:transparent;color:var(--ink)}
 .c.e{border-style:dashed;background:transparent}
@@ -100,7 +101,7 @@ body[data-alg=quicksort]{--lo:light-dark(#0b7d6b,#26b39a);--hi:light-dark(#c2255
 .lst .br{font-size:calc(var(--cs) * 1.25);line-height:1;font-weight:300;margin:0 1px;position:relative;top:-2px}
 .lst .cm,.lst .cmx{font-size:20px;font-weight:700;align-self:flex-end;padding-bottom:4px}
 .fx{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:var(--cs);padding:4px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fx.ok{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fx.ok{background:color-mix(in srgb,var(--ink) 9%,var(--card));border-color:var(--ink);color:var(--ink)}
 .coins{flex-wrap:wrap;margin-top:8px}
 .coin{height:auto;min-height:36px;font-size:14px;cursor:pointer}
 .via{font-size:12px;color:var(--mute);text-align:center;margin-bottom:4px}
@@ -237,3 +238,19 @@ body[data-alg=rana] .kids{margin-top:44px;gap:18px}
 @keyframes led{to{box-shadow:0 0 6px 2px rgba(255,214,10,.5),0 0 14px 5px rgba(255,79,0,.2);outline-color:var(--acc)}}
 .kb.cur[data-drag].drg,.elab [data-drag].drg,.esc .rn.drg{animation:none}
 .esc .rn[data-drag]{border-radius:50%}
+
+/* al cambiar de tema todo cambia de una vez (sin transiciones a medias) */
+.notr *,.notr *::before,.notr *::after{transition:none!important}
+
+/* ---- Selector de tema solo con emojis ---- */
+.theme button{min-width:44px;padding:0 10px;font-size:18px;line-height:1}
+
+/* ---- Zoom: se puede mover y ocultar ---- */
+.zoom .zgrip{display:grid;place-items:center;width:22px;min-height:38px;font-size:18px;color:var(--mute);cursor:grab;touch-action:none;user-select:none}
+.zoom .zl{cursor:grab;touch-action:none;user-select:none}
+.zoom.mov,.zoom.mov .zgrip,.zoom.mov .zl{cursor:grabbing}
+.zoom.mov{box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.zoom .zhide{width:auto;padding:0 10px;margin-left:2px;font-size:13px;color:var(--mute)}
+.zshow{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;min-height:40px;padding:0 14px;font-size:14px;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.zoom[hidden],.zshow[hidden]{display:none}
+@media(max-width:520px){.zoom .zl{display:none}}

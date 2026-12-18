@@ -27,7 +27,7 @@ Cada problema tiene la mecánica más intuitiva para él:
 
 ## Estado actual del proyecto
 
-**Versión 2.3: botón Ver todo para ver el árbol completo, zoom hasta 15%, luz en el libro o la rana que hay que mover y logo más chico** (sobre la versión 2.2, que agregó la marca AprendeAlgo, el zoom del árbol y las felicitaciones; la 2.1, que agregó La rana en la escalera, la mochila con libros que obliga a sumar el libro antes de comparar, la nueva versión de Cambio de monedas y botones con texto, y la 2.0, que rehízo la aplicación sobre el código de *Recursión interactiva*, pedido del profesor, con Construir el árbol paso a paso como centro). Tiene un motor común y un archivo corto por problema. La versión 1.0 completa sigue en el historial de git (commit `12b1f72`). Lo que está hecho:
+**Versión 2.4: el cambio de tema ahora cambia todo el árbol de forma pareja, selector de tema solo con ☀️ y 🌙, y panel de zoom que se puede mover y ocultar** (sobre la versión 2.3, que agregó el botón Ver todo, el zoom hasta 15%, la luz en lo que hay que mover y el logo más chico; la 2.2, que agregó la marca AprendeAlgo, el zoom del árbol y las felicitaciones; la 2.1, que agregó La rana en la escalera, la mochila con libros que obliga a sumar el libro antes de comparar, la nueva versión de Cambio de monedas y botones con texto, y la 2.0, que rehízo la aplicación sobre el código de *Recursión interactiva*, pedido del profesor, con Construir el árbol paso a paso como centro). Tiene un motor común y un archivo corto por problema. La versión 1.0 completa sigue en el historial de git (commit `12b1f72`). Lo que está hecho:
 
 | Área | Qué incluye |
 |---|---|
@@ -38,11 +38,11 @@ Cada problema tiene la mecánica más intuitiva para él:
 | Mochila | La mochila de la imagen clásica con los libros alrededor: el libro que toca se arrastra a la mochila (va) o al basurero (se descarta), con el libro sobre la flecha. Para combinar, **primero se agrega el libro a la rama en que va** (sin eso no se puede comparar) y después se escoge la opción de mayor valor. |
 | Rana en la escalera | Problema nuevo: ¿de cuántas formas sube la rana n escalones saltando 1 o 2? La rana se arrastra al escalón +1 o +2 y cada salto crea una rama; para combinar se **suman** las formas de las ramas, porque aquí se cuenta en vez de escoger. |
 | Botones | Todos los botones tienen texto (por ejemplo **Resolver recursivamente**), sin íconos. |
-| Zoom del árbol | Control **Zoom − / + Ver todo** abajo a la izquierda. **Ver todo** aleja el árbol hasta que cabe completo en el ancho de la pantalla (útil en la mochila, que crece mucho); **−** y **+** van de 15% a 150%. Las flechas y el arrastre funcionan igual con cualquier zoom, y el zoom se guarda. |
+| Zoom del árbol | Control **Zoom − / + Ver todo** abajo a la izquierda. **Ver todo** aleja el árbol hasta que cabe completo en el ancho de la pantalla (útil en la mochila, que crece mucho); **−** y **+** van de 15% a 150%. El panel se arrastra desde **⠿** (o la palabra Zoom) a cualquier parte de la pantalla, y **Ocultar** lo esconde dejando un botón **🔍 Zoom** para mostrarlo de nuevo. Las flechas y el arrastre funcionan igual con cualquier zoom, y el zoom se guarda. |
 | Luz en lo que hay que mover | El libro que toca decidir en la mochila, el libro de la flecha que hay que agregar al combinar y la rana se iluminan con un brillo amarillo y naranja, para encontrarlos rápido aunque el árbol sea grande. |
 | Felicitaciones | Al resolver la raíz de un ejercicio aparece una ventana de **¡Felicitaciones!** con la respuesta final, el avance (por ejemplo "Llevas 3 de 7 ejercicios terminados") y un botón al siguiente ejercicio pendiente. |
 | Progreso | El árbol de cada ejemplo se guarda en el navegador (`localStorage`); al volver se sigue donde se quedó. Los ejemplos terminados aparecen con ✓ en la lista. |
-| Diseño | Marca **AprendeAlgo** con su logo en el encabezado (y en el título de la pestaña). Selector de **modo claro / oscuro** (se guarda; la primera vez se usa el tema del sistema). Funciona con mouse y con el dedo. |
+| Diseño | Marca **AprendeAlgo** con su logo en el encabezado (y en el título de la pestaña). Selector de tema con **☀️** y **🌙** (se guarda; la primera vez se usa el tema del sistema). Al cambiarlo, todo el árbol cambia de una vez, incluidos los resultados ya resueltos. Funciona con mouse y con el dedo. |
 
 ---
 
@@ -80,14 +80,14 @@ También puedes hacer doble clic en `index.html`.
 
 ## Cómo se usa
 
-1. Elige un problema en la lista **Ejemplo**. Arriba a la derecha puedes cambiar entre **☀️ Claro** y **🌙 Oscuro**.
+1. Elige un problema en la lista **Ejemplo**. Arriba a la derecha puedes cambiar entre modo claro **☀️** y modo oscuro **🌙**.
 2. Lee **Entrada / Salida / Idea** y, si quieres, abre **📖 Lección**.
 3. Escribe una entrada y pulsa **Empezar**, o usa **Aleatorio**.
 4. Construye el árbol desde la raíz, siguiendo el mensaje de arriba y la barra de abajo:
    - **Cortar:** desliza el dedo (o el mouse) de arriba hacia abajo sobre el arreglo, como una tijera.
    - **Arrastrar:** números, partes del resultado, monedas de la bandeja, libros de la mochila o la rana.
    - **Tocar un nodo** lo selecciona; **Resolver recursivamente** (u **Ordenar recursivamente**) confía en la llamada recursiva para ese subproblema.
-5. Usa **Ver todo** (abajo a la izquierda) para ver el árbol completo, o **−** y **+** para alejarlo o acercarlo. Lo que brilla es lo que hay que arrastrar para seguir.
+5. Usa **Ver todo** (abajo a la izquierda) para ver el árbol completo, o **−** y **+** para alejarlo o acercarlo. Si el panel del zoom estorba, muévelo desde **⠿** u ocúltalo. Lo que brilla es lo que hay que arrastrar para seguir.
 6. Cuando se resuelve la raíz aparece un mensaje de **felicitaciones** y el ejemplo queda marcado con **✓** en la lista.
 
 > Para empezar de cero, pulsa **Empezar** de nuevo, o borra los datos del sitio en el navegador.

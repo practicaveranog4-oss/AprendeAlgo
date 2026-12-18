@@ -160,13 +160,31 @@ function parseNums(s){const v=s.split(/[\s,;\[\]]+/).filter(Boolean).map(Number)
 const randNums=(n=8)=>Array.from({length:n},()=>1+Math.floor(Math.random()*99)).join(', ');
 
 // ---- modo claro / oscuro (como en AprendeAlgo: se guarda en el navegador) ----
-function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME,t)}catch(_){}
+function setTheme(t){const h=document.documentElement;h.classList.add('notr');h.dataset.theme=t;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('notr')));try{localStorage.setItem(THEME,t)}catch(_){}
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',b.dataset.themeSet===t));requestAnimationFrame(draw)}
 
 // ---- zoom del árbol: botones − y + (los árboles de PD crecen mucho) ----
 function setZoom(z){Z=z;try{localStorage.setItem(ZKEY,z)}catch(_){}const tr=$('tree');if(tr)tr.style.zoom=z;
   $('zval').textContent=Math.round(z*100)+'%';
   document.querySelectorAll('[data-zoom="-1"]').forEach(b=>b.disabled=z<=ZMIN+.001);document.querySelectorAll('[data-zoom="1"]').forEach(b=>b.disabled=z>=ZMAX-.001);draw()}
+// Panel del zoom: se arrastra desde ⠿ o "Zoom" a cualquier parte de la pantalla, y se oculta o muestra; se recuerda
+function zoomPanel(){const zp=$('zoom'),zs=$('zshow'),K='recursion-zoom-panel';if(!zp||!zs)return;let s={},g=null;
+  try{s=JSON.parse(localStorage.getItem(K))||{}}catch(_){}
+  const keep=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(_){}};
+  const put=()=>{zp.hidden=!!s.off;zs.hidden=!s.off;const el=s.off?zs:zp;
+    if(s.x==null){for(const e of[zp,zs])e.style.left=e.style.top=e.style.bottom='';return}
+    const x=Math.max(4,Math.min(innerWidth-el.offsetWidth-4,s.x)),y=Math.max(4,Math.min(innerHeight-el.offsetHeight-4,s.y));
+    for(const e of[zp,zs]){e.style.left=x+'px';e.style.top=y+'px';e.style.bottom='auto'}};
+  zp.addEventListener('pointerdown',e=>{if(!e.target.closest('.zgrip,.zl'))return;const r=zp.getBoundingClientRect();
+    g={dx:e.clientX-r.left,dy:e.clientY-r.top};zp.setPointerCapture(e.pointerId);zp.classList.add('mov');e.preventDefault()});
+  zp.addEventListener('pointermove',e=>{if(!g)return;s.x=e.clientX-g.dx;s.y=e.clientY-g.dy;put()});
+  const end=()=>{if(!g)return;g=null;zp.classList.remove('mov');const r=zp.getBoundingClientRect();s.x=r.left;s.y=r.top;keep()};
+  zp.addEventListener('pointerup',end);zp.addEventListener('pointercancel',end);
+  $('zhide').addEventListener('click',()=>{s.off=1;put();keep();zs.focus()});
+  zs.addEventListener('click',()=>{s.off=0;put();keep();zp.querySelector('[data-zoom="fit"]').focus()});
+  addEventListener('resize',put);put()}
+
 // "Ver todo": aleja el árbol hasta que quepa completo en el ancho de la pantalla (sin pasar de 100%)
 function fitZoom(){const tr=$('tree'),sg=document.querySelector('.stage');if(!tr||!sg)return;
   setZoom(Math.max(ZMIN,Math.min(1,(sg.clientWidth-40)/tr.offsetWidth)));sg.scrollLeft=0;
@@ -188,7 +206,7 @@ window.RV={SCI,esc,parseNums,randNums,cell,row,srow,dn,cap,ptr,B,tip,list,span,r
   def(k,a){RV.defs[k]=a},
   // Arranca la página con todos los ejemplos registrados; cada uno guarda su propio avance.
   start(){const D=RV.defs,keys=Object.keys(D),sel=$('alg'),store={};let cur=null;
-    setTheme(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));setZoom(Z);
+    setTheme(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));setZoom(Z);zoomPanel();
     sel.innerHTML=keys.map(k=>`<option value="${k}">${esc(D[k].name)}</option>`).join('');
     const keep=()=>{if(cur&&st)store[cur]={st,hist,vals:$('vals').value}};
     // progreso guardado: el árbol de cada ejemplo queda en el navegador; ✓ marca los ejemplos terminados
